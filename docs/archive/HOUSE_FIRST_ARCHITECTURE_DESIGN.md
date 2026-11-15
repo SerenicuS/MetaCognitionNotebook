@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical specification preserved as-is; normative sections are integrated into [../ARCHITECTURE.md](../ARCHITECTURE.md) and status into [../STATUS.md](../STATUS.md).
+
 # MetaCognition Notebook — House-First Architecture Technical Design
 
 > **Document Status:** FINAL ARCHITECTURAL SPECIFICATION — PHASES 1–4 AND PHASE 4 MANUAL ACCEPTANCE FIXES COMPLETED  
@@ -41,11 +43,11 @@ The approved architecture is **Logical House Ownership with Canonical Frontmatte
 A line-by-line inspection of the active codebase establishes the exact current implementation contracts:
 
 ### 2.1 Backend Coupling Points (Rust / Tauri)
-- **Folder Mapping:** [`src-tauri/src/models.rs#L33-L40`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/models.rs#L33-L40) implements `DocumentType::folder_name()`, mapping `Poetry` -> `"Poetry"`, `Philosophy` -> `"Philosophy"`, `Lorebook` -> `"Lorebooks"`, and `Manuscript` -> `"Manuscripts"`.
+- **Folder Mapping:** [`src-tauri/src/models.rs#L33-L40`](../../../src-tauri/src/models.rs#L33-L40) implements `DocumentType::folder_name()`, mapping `Poetry` -> `"Poetry"`, `Philosophy` -> `"Philosophy"`, `Lorebook` -> `"Lorebooks"`, and `Manuscript` -> `"Manuscripts"`.
 - **Frontmatter vs. Metadata Field Names:**
-  - In [`src-tauri/src/models.rs#L45-L60`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/models.rs#L45-L60), `DocumentMetadata` serializes the document studio type as `pub doc_type: DocumentType`.
-  - In [`src-tauri/src/models.rs#L65-L84`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/models.rs#L65-L84), `Frontmatter` serializes the document studio type as `#[serde(rename = "type")] pub doc_type: DocumentType` and preserves unknown top-level frontmatter keys via `#[serde(flatten)] pub extra: BTreeMap<String, serde_json::Value>`.
-- **Library Manifest Initialization:** [`src-tauri/src/storage.rs#L37-L47`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/storage.rs#L37-L47) initializes `library/library.json` only if it does not exist, writing:
+  - In [`src-tauri/src/models.rs#L45-L60`](../../../src-tauri/src/models.rs#L45-L60), `DocumentMetadata` serializes the document studio type as `pub doc_type: DocumentType`.
+  - In [`src-tauri/src/models.rs#L65-L84`](../../../src-tauri/src/models.rs#L65-L84), `Frontmatter` serializes the document studio type as `#[serde(rename = "type")] pub doc_type: DocumentType` and preserves unknown top-level frontmatter keys via `#[serde(flatten)] pub extra: BTreeMap<String, serde_json::Value>`.
+- **Library Manifest Initialization:** [`src-tauri/src/storage.rs#L37-L47`](../../../src-tauri/src/storage.rs#L37-L47) initializes `library/library.json` only if it does not exist, writing:
   ```json
   {
     "name": "MetaCognition Notebook Library",
@@ -54,13 +56,13 @@ A line-by-line inspection of the active codebase establishes the exact current i
     "description": "Canonical managed library for MetaCognition Notebook documents"
   }
   ```
-- **SQLite Schema & Failure Semantics:** [`src-tauri/src/db.rs#L22-L44`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/db.rs#L22-L44) opens `metadata.db`, runs `migrate()`, and in `src-tauri/src/lib.rs#L39-L55` sets `write_blocked = true` if database initialization or integrity checks fail—it does **not** automatically delete `metadata.db`.
+- **SQLite Schema & Failure Semantics:** [`src-tauri/src/db.rs#L22-L44`](../../../src-tauri/src/db.rs#L22-L44) opens `metadata.db`, runs `migrate()`, and in `src-tauri/src/lib.rs#L39-L55` sets `write_blocked = true` if database initialization or integrity checks fail—it does **not** automatically delete `metadata.db`.
 - **Vault Path Allowlist & Validation:**
-  - [`src-tauri/src/vault.rs#L152-L167`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/vault.rs#L152-L167) permits only `state/catalog.json`, `library/library.json`, and files under the 8 top-level library directories (`Poetry`, `Philosophy`, `Lorebooks`, `Manuscripts`, `Attachments`, `Backups`, `Dictionaries`, `Vocabulary`).
-  - [`src-tauri/src/vault.rs#L497-L501`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/vault.rs#L497-L501) validates `library/library.json` during backup inspection and restore by parsing it as `serde_json::Value` (`serde_json::from_slice(&bytes)`).
+  - [`src-tauri/src/vault.rs#L152-L167`](../../../src-tauri/src/vault.rs#L152-L167) permits only `state/catalog.json`, `library/library.json`, and files under the 8 top-level library directories (`Poetry`, `Philosophy`, `Lorebooks`, `Manuscripts`, `Attachments`, `Backups`, `Dictionaries`, `Vocabulary`).
+  - [`src-tauri/src/vault.rs#L497-L501`](../../../src-tauri/src/vault.rs#L497-L501) validates `library/library.json` during backup inspection and restore by parsing it as `serde_json::Value` (`serde_json::from_slice(&bytes)`).
 - **Single Lorebook Catalog & Strict Serde Contracts:**
-  - [`src-tauri/src/thought.rs#L238-L242`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/thought.rs#L238-L242) enforces a single `_web_of_thought` catalog across `library/Lorebooks/`.
-  - [`src-tauri/src/thought.rs#L13-L53`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/thought.rs#L13-L53) enforces `#[serde(deny_unknown_fields)]` on `Plan`, `Universe`, `Book`, `EntityRef`, `Node`, `Change`, `RelationshipChange`, and `Relationship`.
+  - [`src-tauri/src/thought.rs#L238-L242`](../../../src-tauri/src/thought.rs#L238-L242) enforces a single `_web_of_thought` catalog across `library/Lorebooks/`.
+  - [`src-tauri/src/thought.rs#L13-L53`](../../../src-tauri/src/thought.rs#L13-L53) enforces `#[serde(deny_unknown_fields)]` on `Plan`, `Universe`, `Book`, `EntityRef`, `Node`, `Change`, `RelationshipChange`, and `Relationship`.
 
 ---
 
@@ -68,8 +70,8 @@ A line-by-line inspection of the active codebase establishes the exact current i
 
 ### 3.1 Existing Schema & Writers Audit
 Currently, `library/library.json` has two writers in the codebase:
-1. [`StorageManager::initialize()`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/storage.rs#L37-L47), which creates `library/library.json` when initializing a new library root if `!manifest_path.exists()`.
-2. [`vault::restore_inner()`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/vault.rs#L831-L858), which extracts `library/library.json` from a `.mcbackup` archive prior to calling `storage.initialize()`.
+1. [`StorageManager::initialize()`](../../../src-tauri/src/storage.rs#L37-L47), which creates `library/library.json` when initializing a new library root if `!manifest_path.exists()`.
+2. [`vault::restore_inner()`](../../../src-tauri/src/vault.rs#L831-L858), which extracts `library/library.json` from a `.mcbackup` archive prior to calling `storage.initialize()`.
 
 ### 3.2 Version Invariant & Unrelated Field Preservation
 - **Do NOT bump `"version": "1.0"` to `"2.0"`:** Existing `library/library.json` files use `"version": "1.0"`. Introducing `"version": "2.0"` is unnecessary and risks breaking external scripts or version checks. The top-level `"version"` field **must remain `"1.0"`** (or whatever string is already present in an existing file). Versioning for the House registry is tracked strictly inside `house_registry.schema_version: 1`.
@@ -177,7 +179,7 @@ A critical backward-compatibility question is whether saving an unrelated edit t
 ## 5. Lorebook & Web of Thought Universe Ownership Specification
 
 ### 5.1 Single Shared Planning Catalog Invariant
-As enforced in [`src-tauri/src/thought.rs#L238-L242`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/thought.rs#L238-L242), the library contains **at most one** `_web_of_thought` catalog document in `library/Lorebooks/`.
+As enforced in [`src-tauri/src/thought.rs#L238-L242`](../../../src-tauri/src/thought.rs#L238-L242), the library contains **at most one** `_web_of_thought` catalog document in `library/Lorebooks/`.
 - The `_web_of_thought` catalog document itself is a global system document (`house_id = "house-default"`) and **must never** be duplicated per House.
 - All `thought.rs` structs (`Plan`, `Universe`, `Book`, `EntityRef`, `Node`, `Change`, `RelationshipChange`, `Relationship`) retain `#[serde(deny_unknown_fields)]` without modification.
 
@@ -213,11 +215,11 @@ House scoping in Lorebook operates at the **Universe** boundary via `universe_id
 
 ### 6.1 Correction: Deleting `metadata.db` Is NOT a Release Rollback Strategy
 The initial draft claimed that deleting `metadata.db` was the rollback strategy for Phase 1. That was inaccurate and incomplete:
-1. The application does **not** automatically delete `metadata.db` on startup failure; in [`src-tauri/src/lib.rs#L39-L55`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/lib.rs#L39-L55), if `Database::open` or `migrate()` returns an error, the app opens an in-memory fallback DB and calls `fallback.freeze_writes()`, blocking all saves until resolved.
+1. The application does **not** automatically delete `metadata.db` on startup failure; in [`src-tauri/src/lib.rs#L39-L55`](../../../src-tauri/src/lib.rs#L39-L55), if `Database::open` or `migrate()` returns an error, the app opens an in-memory fallback DB and calls `fallback.freeze_writes()`, blocking all saves until resolved.
 2. Furthermore, `metadata.db` also stores the `tags` catalog table (including unused tags created or retained via tag management). Deleting `metadata.db` without a Vault catalog or reindex loses unused tag catalog entries that are not currently attached to any Markdown file.
 
 ### 6.2 Phase 1 SQLite Schema Migration (Version 1 -> Version 2)
-In [`src-tauri/src/db.rs`](file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/src-tauri/src/db.rs):
+In [`src-tauri/src/db.rs`](../../../src-tauri/src/db.rs):
 - We do **NOT** create a `houses` table in SQLite. `library/library.json` is the single source of truth for the House registry (in Phase 2), avoiding dual-storage synchronization bugs between SQLite and `library.json`.
 - Schema migration v2 adds `house_id TEXT NOT NULL DEFAULT 'house-default'` to `documents` and creates `idx_documents_house_id`:
   ```rust

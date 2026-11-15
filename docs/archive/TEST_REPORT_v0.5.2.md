@@ -1,6 +1,8 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # MetaCognition Notebook — v0.5.2 Release & Verification Audit Report
 
-> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](README.md) and [current system design](../SYSTEM_DESIGN.md). Source line labels are historical; file links open current files.
+> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](../README.md) and [current system design](../ARCHITECTURE.md). Source line labels are historical; file links open current files.
 ## Milestone: The Emotional Cipher — Reliability, Mandatory Cipher Keys (`.mckey`) & Key Library Management
 
 **Document Version:** 1.2.0  

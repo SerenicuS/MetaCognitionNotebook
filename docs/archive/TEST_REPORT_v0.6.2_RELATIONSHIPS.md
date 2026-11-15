@@ -1,6 +1,8 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # MetaCognition Notebook — v0.6.2 Relationship Integrity & Entity-Linked Attributes Report
 
-> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](README.md) and [current system design](../SYSTEM_DESIGN.md). Source line labels are historical; file links open current files. The original failure-discard approach below is superseded by retained failed actions and explicit cancellation.
+> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](../README.md) and [current system design](../ARCHITECTURE.md). Source line labels are historical; file links open current files. The original failure-discard approach below is superseded by retained failed actions and explicit cancellation.
 
 Current synchronization/graph/deletion results and remaining native QA are recorded in [the Graph & Safety report](TEST_REPORT_v0.6.2_GRAPH_SAFETY.md). This earlier implementation record is retained; its verification claims do not replace current acceptance.
 
@@ -17,7 +19,7 @@ Current synchronization/graph/deletion results and remaining native QA are recor
    When attempting to connect two entities from a lore entity's **Connected Lore Relationships** panel (or from Universe Dashboard's relationship form), the application surfaced:
    `"Organization Not Saved: Invalid relationship"`
 2. **The Backend Validation Rule Violated:**
-   In [src-tauri/src/thought.rs](../src-tauri/src/thought.rs):
+   In [src-tauri/src/thought.rs](../../src-tauri/src/thought.rs):
    ```rust
    let entity_scope = |id: &str, u: &str| {
        plan.entities
@@ -51,22 +53,22 @@ Current synchronization/graph/deletion results and remaining native QA are recor
 ## 2. Architecture & Implementation Fixes
 
 ### 2.1 Entity Synchronization & Relationship Validation (`universe.ts`)
-- Implemented [`syncAllPlanEntities(plan, docs)`](../src/utils/universe.ts):
+- Implemented [`syncAllPlanEntities(plan, docs)`](../../src/utils/universe.ts):
   - Traverses all non-catalog lore documents.
   - Automatically registers `{ id: doc.id, universe_id }` in `plan.entities`.
   - Dynamically updates `universe_id` if a document was reassigned to a different universe.
   - Retains existing entity IDs if a document was deleted/archived, preserving referential integrity for historical milestones and timeline records.
-- Implemented [`validateAndCreateRelationship(plan, docs, params)`](../src/utils/universe.ts):
+- Implemented [`validateAndCreateRelationship(plan, docs, params)`](../../src/utils/universe.ts):
   - **Endpoint Existence:** Both source and target must exist in the library.
   - **Self-Connection Prevention:** An entity cannot connect to itself (`sourceId !== targetId`).
   - **Universe Scoping:** Rejects cross-Universe links (`sourceUniverse === targetUniverse === universeId`).
   - **Duplicate Prevention:** Rejects duplicate active relationships with identical endpoints and label.
   - **Entity Pre-Registration:** Ensures both endpoints are registered in `plan.entities` before committing.
-- Implemented [`archiveRelationshipInPlan(plan, relId)`](../src/utils/universe.ts) for safe deletion.
-- Implemented [`handleEntityDeletionInPlan(plan, deletedDocId)`](../src/utils/universe.ts) to automatically archive connected relationships when an entity document is deleted, while keeping the entity ID in `plan.entities` to preserve backend timeline integrity.
+- Implemented [`archiveRelationshipInPlan(plan, relId)`](../../src/utils/universe.ts) for safe deletion.
+- Implemented [`handleEntityDeletionInPlan(plan, deletedDocId)`](../../src/utils/universe.ts) to automatically archive connected relationships when an entity document is deleted, while keeping the entity ID in `plan.entities` to preserve backend timeline integrity.
 
 ### 2.2 Entity-Linked Character Affiliations (`CharacterAffiliationSelector.tsx`)
-- Replaced the free-text `affiliation` input in Character profiles with the dedicated [`CharacterAffiliationSelector`](../src/components/studios/lorebook/CharacterAffiliationSelector.tsx) component.
+- Replaced the free-text `affiliation` input in Character profiles with the dedicated [`CharacterAffiliationSelector`](../../src/components/studios/lorebook/CharacterAffiliationSelector.tsx) component.
 - **Underlying Storage Contract:**
   - Affiliations are stored canonically as **Relationships** in `plan.relationships` with label `'Member of'` (or `'Affiliated with'`), `source_id = characterId`, `target_id = factionId`, `directed = true`.
   - **Single Source of Truth:** The Character Profile Affiliation section and the Connected Lore Relationships card query and mutate the exact same `plan.relationships` collection. Changes made in one appear in the other immediately.
@@ -122,16 +124,16 @@ Keep narrative, qualitative, and demographic fields as expressive free text. Avo
 
 | File | Status | Description |
 | :--- | :--- | :--- |
-| [src/utils/universe.ts](../src/utils/universe.ts) | Modified | Added `syncAllPlanEntities`, `validateAndCreateRelationship`, `archiveRelationshipInPlan`, `handleEntityDeletionInPlan`, `getCharacterAffiliations`, and `resolveLegacyAffiliation`. |
-| [src/components/studios/lorebook/CharacterAffiliationSelector.tsx](../src/components/studios/lorebook/CharacterAffiliationSelector.tsx) | Created | Entity-linked affiliation selector with dynamic display names, search, removal, contextual faction creation, and legacy free-text conversion. |
-| [src/components/studios/lorebook/EntityGuidedFields.tsx](../src/components/studios/lorebook/EntityGuidedFields.tsx) | Modified | Replaced raw affiliation text input with `CharacterAffiliationSelector`. |
-| [src/components/studios/lorebook/EntityRelationshipsCard.tsx](../src/components/studios/lorebook/EntityRelationshipsCard.tsx) | Modified | Integrated `validateAndCreateRelationship`, universe candidate filtering, and safe relationship archiving. |
-| [src/components/studios/lorebook/UniverseDashboard.tsx](../src/components/studios/lorebook/UniverseDashboard.tsx) | Modified | Enforced `validateAndCreateRelationship`, surfaced `relError`, and distinguished empty vs filtered graph states. |
-| [src/components/studios/LorebookStudio.tsx](../src/components/studios/LorebookStudio.tsx) | Modified | Wired `allDocuments`, `universeId`, `onOpenCreateModal` to `EntityGuidedFields` and `EntityRelationshipsCard`. |
-| [src/components/common/CreateDocumentModal.tsx](../src/components/common/CreateDocumentModal.tsx) | Modified | Added `initialTitle` prop support to prefill title when creating entities from contextual selectors. |
-| [src/App.tsx](../src/App.tsx) | Modified | Added `initialTitle` to `CreateModalOptions`, discarded validation errors from `mutationQueue`, and archived relationships on entity deletion. |
-| [package.json](../package.json) | Modified | Added `tests/v062_relationships.test.ts` to `npm test`. |
-| [tests/v062_relationships.test.ts](../tests/v062_relationships.test.ts) | Created | 19 automated regression tests covering all required relationship scenarios. |
+| [src/utils/universe.ts](../../src/utils/universe.ts) | Modified | Added `syncAllPlanEntities`, `validateAndCreateRelationship`, `archiveRelationshipInPlan`, `handleEntityDeletionInPlan`, `getCharacterAffiliations`, and `resolveLegacyAffiliation`. |
+| [src/components/studios/lorebook/CharacterAffiliationSelector.tsx](../../src/components/studios/lorebook/CharacterAffiliationSelector.tsx) | Created | Entity-linked affiliation selector with dynamic display names, search, removal, contextual faction creation, and legacy free-text conversion. |
+| [src/components/studios/lorebook/EntityGuidedFields.tsx](../../src/components/studios/lorebook/EntityGuidedFields.tsx) | Modified | Replaced raw affiliation text input with `CharacterAffiliationSelector`. |
+| [src/components/studios/lorebook/EntityRelationshipsCard.tsx](../../src/components/studios/lorebook/EntityRelationshipsCard.tsx) | Modified | Integrated `validateAndCreateRelationship`, universe candidate filtering, and safe relationship archiving. |
+| [src/components/studios/lorebook/UniverseDashboard.tsx](../../src/components/studios/lorebook/UniverseDashboard.tsx) | Modified | Enforced `validateAndCreateRelationship`, surfaced `relError`, and distinguished empty vs filtered graph states. |
+| [src/components/studios/LorebookStudio.tsx](../../src/components/studios/LorebookStudio.tsx) | Modified | Wired `allDocuments`, `universeId`, `onOpenCreateModal` to `EntityGuidedFields` and `EntityRelationshipsCard`. |
+| [src/components/common/CreateDocumentModal.tsx](../../src/components/common/CreateDocumentModal.tsx) | Modified | Added `initialTitle` prop support to prefill title when creating entities from contextual selectors. |
+| [src/App.tsx](../../src/App.tsx) | Modified | Added `initialTitle` to `CreateModalOptions`, discarded validation errors from `mutationQueue`, and archived relationships on entity deletion. |
+| [package.json](../../package.json) | Modified | Added `tests/v062_relationships.test.ts` to `npm test`. |
+| [tests/v062_relationships.test.ts](../../tests/v062_relationships.test.ts) | Created | 19 automated regression tests covering all required relationship scenarios. |
 
 ---
 

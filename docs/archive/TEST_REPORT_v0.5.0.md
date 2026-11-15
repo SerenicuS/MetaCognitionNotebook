@@ -1,6 +1,8 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # v0.5.0 — The Vault: Implementation and Regression Report
 
-> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](README.md) and [current system design](../SYSTEM_DESIGN.md). Source line labels are historical; file links open current files.
+> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](../README.md) and [current system design](../ARCHITECTURE.md). Source line labels are historical; file links open current files.
 
 Date: 2026-10-18. Platform: Windows; PowerShell; Tauri 2 / Rust / React / TypeScript.
 

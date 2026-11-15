@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # MetaCognition Notebook — Web of Thought: Living Entity States
 ## Read-Only Architecture Audit & Implementation Plan
 
@@ -142,17 +144,17 @@ The Web of Thought planning catalog is stored in an ordinary Lorebook Markdown d
 
 | Architectural Capability | Concrete Source File | Relevant Code Location | Current State | Living States Gap |
 | :--- | :--- | :--- | :--- | :--- |
-| **Planning Catalog Rust Schema** | [`src-tauri/src/thought.rs`](../src-tauri/src/thought.rs) | Lines 66–109 | `Change` has `property_key`, `previous_value`, `new_value`, `note`. Enforces `deny_unknown_fields`. | Generic enough for any attribute; currently restricted in UI to status. |
-| **Milestone Ancestry & Lineage** | [`src/utils/stateEngine.ts`](../src/utils/stateEngine.ts) | Lines 169–328 | Pure ancestor traversal supporting canonical and branch continuities. | Solid. Fully reusable for resolving arbitrary entity attributes. |
-| **State Resolution Engine** | [`src/utils/stateEngine.ts`](../src/utils/stateEngine.ts) | Lines 388–499 | Resolves single `propertyKey` (default `'status'`). Returns `ResolvedEntityState[]`. | Must be expanded to multi-property resolution (`resolveEntityLivingState`). |
-| **Historical Relationship Evaluation** | [`src/utils/thought.ts`](../src/utils/thought.ts) | Lines 171–181 | `relationshipAt(p, r, nodeId)` evaluates linear canonical timeline. | Fails on alternate branches; does not handle severance/termination; unused by Echo. |
-| **Echo Entity Dossier Construction** | [`src/utils/echoLore.ts`](../src/utils/echoLore.ts) | Lines 70–277 | Builds `EchoEntity` from static frontmatter and un-evaluated `plan.relationships`. | Does not accept `milestoneId`; cannot produce historically resolved dossiers. |
-| **Echo Dossier UI Presentation** | [`EchoDocumentationPopup.tsx`](../src/components/echo/EchoDocumentationPopup.tsx) | Lines 305–375 | Renders W4 badge. Displays static fields for Overview, Attributes, Relationships. | Displays disclaimer; lacks attribute overrides, previous value diffs, and historical links. |
-| **State Explorer Desk UI** | [`UniverseStateExplorer.tsx`](../src/components/studios/lorebook/UniverseStateExplorer.tsx) | Line 1060 | Passes hardcoded `'status'` to `assignMilestoneState`. | Authors cannot author role, affiliation, or custom attribute changes at milestones. |
-| **Character Profile Authoring** | [`CharacterProfileFields.tsx`](../src/components/studios/lorebook/CharacterProfileFields.tsx) | Lines 89–98 | Edits `metadata.character_fields` directly. | No historical state selector; no indication of timeline divergence. |
-| **Save Coordination** | [`src/services/autosave.ts`](../src/services/autosave.ts) | Lines 1–95 | `SaveCoordinator`, `MutationQueue`, `flushChildEditors`. | Flushes chapter editors and metadata writes sequentially. |
-| **Portable Package Remapping** | [`src-tauri/src/portable/import_plan.rs`](../src-tauri/src/portable/import_plan.rs) | Lines 202–250 | `remap_plan` remaps `entity_id`, `relationship_id`, `source_id`, `target_id`. | Remapping already covers `Change` and `RelationshipChange`. |
-| **Portable Package Validation** | [`src-tauri/src/portable/validate.rs`](../src-tauri/src/portable/validate.rs) | Lines 310–325 | Invokes `crate::thought::validate(plan)`. Rejects unknown fields. | Enforces strict schema conformity; zero schema breakages tolerated. |
+| **Planning Catalog Rust Schema** | [`src-tauri/src/thought.rs`](../../src-tauri/src/thought.rs) | Lines 66–109 | `Change` has `property_key`, `previous_value`, `new_value`, `note`. Enforces `deny_unknown_fields`. | Generic enough for any attribute; currently restricted in UI to status. |
+| **Milestone Ancestry & Lineage** | [`src/utils/stateEngine.ts`](../../src/utils/stateEngine.ts) | Lines 169–328 | Pure ancestor traversal supporting canonical and branch continuities. | Solid. Fully reusable for resolving arbitrary entity attributes. |
+| **State Resolution Engine** | [`src/utils/stateEngine.ts`](../../src/utils/stateEngine.ts) | Lines 388–499 | Resolves single `propertyKey` (default `'status'`). Returns `ResolvedEntityState[]`. | Must be expanded to multi-property resolution (`resolveEntityLivingState`). |
+| **Historical Relationship Evaluation** | [`src/utils/thought.ts`](../../src/utils/thought.ts) | Lines 171–181 | `relationshipAt(p, r, nodeId)` evaluates linear canonical timeline. | Fails on alternate branches; does not handle severance/termination; unused by Echo. |
+| **Echo Entity Dossier Construction** | [`src/utils/echoLore.ts`](../../src/utils/echoLore.ts) | Lines 70–277 | Builds `EchoEntity` from static frontmatter and un-evaluated `plan.relationships`. | Does not accept `milestoneId`; cannot produce historically resolved dossiers. |
+| **Echo Dossier UI Presentation** | [`EchoDocumentationPopup.tsx`](../../src/components/echo/EchoDocumentationPopup.tsx) | Lines 305–375 | Renders W4 badge. Displays static fields for Overview, Attributes, Relationships. | Displays disclaimer; lacks attribute overrides, previous value diffs, and historical links. |
+| **State Explorer Desk UI** | [`UniverseStateExplorer.tsx`](../../src/components/studios/lorebook/UniverseStateExplorer.tsx) | Line 1060 | Passes hardcoded `'status'` to `assignMilestoneState`. | Authors cannot author role, affiliation, or custom attribute changes at milestones. |
+| **Character Profile Authoring** | [`CharacterProfileFields.tsx`](../../src/components/studios/lorebook/CharacterProfileFields.tsx) | Lines 89–98 | Edits `metadata.character_fields` directly. | No historical state selector; no indication of timeline divergence. |
+| **Save Coordination** | [`src/services/autosave.ts`](../../src/services/autosave.ts) | Lines 1–95 | `SaveCoordinator`, `MutationQueue`, `flushChildEditors`. | Flushes chapter editors and metadata writes sequentially. |
+| **Portable Package Remapping** | [`src-tauri/src/portable/import_plan.rs`](../../src-tauri/src/portable/import_plan.rs) | Lines 202–250 | `remap_plan` remaps `entity_id`, `relationship_id`, `source_id`, `target_id`. | Remapping already covers `Change` and `RelationshipChange`. |
+| **Portable Package Validation** | [`src-tauri/src/portable/validate.rs`](../../src-tauri/src/portable/validate.rs) | Lines 310–325 | Invokes `crate::thought::validate(plan)`. Rejects unknown fields. | Enforces strict schema conformity; zero schema breakages tolerated. |
 
 ---
 

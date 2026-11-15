@@ -1,6 +1,8 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # MetaCognition Notebook — v0.6.2 Entity Relationship Consistency Pass Report
 
-> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](README.md) and [current system design](../SYSTEM_DESIGN.md). Source line labels are historical; file links open current files.
+> Historical implementation record. Original results/recommendations below apply to that pass, not current release acceptance. See the [documentation index](../README.md) and [current system design](../ARCHITECTURE.md). Source line labels are historical; file links open current files.
 
 Current synchronization/graph/deletion results and remaining native QA are recorded in [the Graph & Safety report](TEST_REPORT_v0.6.2_GRAPH_SAFETY.md). This earlier implementation record is retained; its verification claims do not replace current acceptance.
 

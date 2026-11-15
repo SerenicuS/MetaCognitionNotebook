@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # Echo E3 — Nested Lore Exploration Architecture Audit
 
 Audit date: 2026-10-31 (Asia/Shanghai). Inspected checkout: `a0cbcb2`; package version `0.8.0-beta.4`. The working tree was clean before investigation. This report reflects the actual source, including acceptance-remediation changes, rather than assuming the release documentation is exhaustive.
@@ -368,42 +370,42 @@ Key source entry points, with line numbers for the inspected checkout:
 
 | Source | Relevant lines |
 | --- | --- |
-| [package.json](../package.json) | 4: version; 9: configured test suites. |
-| [echoLore.ts](../src/utils/echoLore.ts) | 50–64 aliases; 70–89 body/metadata conversion; 186–255 offices/organization/relationships; 259–275 projected identity/body; 286–317 eligibility; 323–352 reusable index. |
-| [echoExtension.ts](../src/components/echo/echoExtension.ts) | 19–40 entity effects; 65–71 confirmed DOM identity; 80–134 range lifecycle; 146–233 matcher; 245–252 candidate DOM data; 260–296 recomputation; 309–355 click dispatch. |
-| [MarkdownEditor.tsx](../src/components/editor/MarkdownEditor.tsx) | 34–59 input context; 138–173 toggle/scope; 178–214 popup lifetime/focus; 216–330 activation/confirmation; 335–347 name-based navigation; 370–467 view lifecycle/synchronization; 469–535 historical context; 537–597 fallback; 693–715 dossier/chooser integration. |
-| [EchoDocumentationPopup.tsx](../src/components/echo/EchoDocumentationPopup.tsx) | 23–29 callback API; 45–163 safe Markdown subset; 262–310 async body loading; 312–357 dismissal/geometry/dialog; 418–429 explicit Web of Thought action; 470–505 sections/body; 634–647 name-based relationship buttons; 729–744 explicit Open Entry. |
-| [EchoClarificationModal.tsx](../src/components/echo/EchoClarificationModal.tsx) | 22–53 dismissal, placement, dialog; 87–120 candidate labels/buttons. |
-| [Echo types](../src/components/echo/types.ts) | 54–72 dossier fields; 75–107 ephemeral UUID span, candidate and popup state; 109 onward historical context. |
-| [EchoEditorPrototype.tsx](../src/components/echo/EchoEditorPrototype.tsx) | 16–17 mock data; 103,165–174 mock resolution; 202–229 editor setup; 415–425 shared popup/chooser. |
-| [SettingsModal.tsx](../src/components/common/SettingsModal.tsx) | 305 prototype entry point. |
-| [LorebookStudio.tsx](../src/components/studios/LorebookStudio.tsx) | 155–181 browsing scope/draft/engine; 216–218 synchronization; 467–473 source attribution/layout; 743–765 production editor. |
-| [BookView.tsx](../src/components/studios/lorebook/BookView.tsx) | 191–267 draft loading/autosave/flush; 611–634 production editor/context. |
-| [App.tsx](../src/App.tsx) | 232–280 save pipeline; 312–319 House filtering/browse scope; 325–367 House switch; 444–480 queued autosave; 556 Recent helper; 600–650 guarded normal open; 1153–1162 inert boundary/layout inputs; 1330–1335 recovery/restart UI. |
-| [AppLayout.tsx](../src/components/layout/AppLayout.tsx) | 469–476,714–719 sidebar/main layout; 885–909 production Studio inputs; 912–934 Manuscript host; 940–960 dashboard host. |
-| [universe.ts](../src/utils/universe.ts) | 105–112 metadata parse; 130–165 UUID/legacy Universe resolver; 544 onward legacy entity matching; 848–887 reverse office lookup. |
-| [lorebookNavigation.ts](../src/utils/lorebookNavigation.ts) | 25–55 stricter source attribution; 68–82 independent sidebar filtering/preferences. |
-| [loreTemplateProse.ts](../src/utils/loreTemplateProse.ts) | 3–24 exact display-only template suppression. |
-| [stateEngine.ts](../src/utils/stateEngine.ts) | 918–964 historical cache/key/limit and lookup/clear function. |
-| [EntityLinkField.tsx](../src/components/studios/lorebook/EntityLinkField.tsx) | 93–103 candidate source; 137–151 legacy analysis; 154–168 explicit canonical relationship creation. |
-| [relationships.ts](../src/utils/relationships.ts) | 29–37 contextual relationship identity/filtering. |
-| [types/index.ts](../src/types/index.ts) | 27–30 metadata/body separation; 172–200 character aliases/unknown keys; 267 onward Lorebook metadata. |
-| [api.ts](../src/services/api.ts) | 192–195 browser mock read; 1202–1206 metadata listing and body read APIs. |
-| [commands.rs](../src-tauri/src/commands.rs) | 38–67 House-scoped list and UUID read routes. |
-| [organization.rs](../src-tauri/src/organization.rs) | 58–80 canonical read/identity handling without persistence. |
-| [storage.rs](../src-tauri/src/storage.rs) | 814–855 safe body/frontmatter read. |
-| [publication/export.rs](../src-tauri/src/publication/export.rs) | 175–244 source ownership/archive/canon filtering; 246 onward explicitly selected chapter sources. |
-| [publication/generator.rs](../src-tauri/src/publication/generator.rs) | 153–180 reader projection/cutoff; 555 onward historical filtering. |
-| [publication/models.rs](../src-tauri/src/publication/models.rs) | 189–195 spoiler/archive options. |
-| [ROADMAP.md](ROADMAP.md) | 36–39,114: existing E3 persistent-reference scope. |
-| [Portable Universe format](PORTABLE_UNIVERSE_FORMAT_V1.md) | 296,395–396: excluded UI state and reconstructed Echo data. |
+| [package.json](../../package.json) | 4: version; 9: configured test suites. |
+| [echoLore.ts](../../src/utils/echoLore.ts) | 50–64 aliases; 70–89 body/metadata conversion; 186–255 offices/organization/relationships; 259–275 projected identity/body; 286–317 eligibility; 323–352 reusable index. |
+| [echoExtension.ts](../../src/components/echo/echoExtension.ts) | 19–40 entity effects; 65–71 confirmed DOM identity; 80–134 range lifecycle; 146–233 matcher; 245–252 candidate DOM data; 260–296 recomputation; 309–355 click dispatch. |
+| [MarkdownEditor.tsx](../../src/components/editor/MarkdownEditor.tsx) | 34–59 input context; 138–173 toggle/scope; 178–214 popup lifetime/focus; 216–330 activation/confirmation; 335–347 name-based navigation; 370–467 view lifecycle/synchronization; 469–535 historical context; 537–597 fallback; 693–715 dossier/chooser integration. |
+| [EchoDocumentationPopup.tsx](../../src/components/echo/EchoDocumentationPopup.tsx) | 23–29 callback API; 45–163 safe Markdown subset; 262–310 async body loading; 312–357 dismissal/geometry/dialog; 418–429 explicit Web of Thought action; 470–505 sections/body; 634–647 name-based relationship buttons; 729–744 explicit Open Entry. |
+| [EchoClarificationModal.tsx](../../src/components/echo/EchoClarificationModal.tsx) | 22–53 dismissal, placement, dialog; 87–120 candidate labels/buttons. |
+| [Echo types](../../src/components/echo/types.ts) | 54–72 dossier fields; 75–107 ephemeral UUID span, candidate and popup state; 109 onward historical context. |
+| [EchoEditorPrototype.tsx](../../src/components/echo/EchoEditorPrototype.tsx) | 16–17 mock data; 103,165–174 mock resolution; 202–229 editor setup; 415–425 shared popup/chooser. |
+| [SettingsModal.tsx](../../src/components/common/SettingsModal.tsx) | 305 prototype entry point. |
+| [LorebookStudio.tsx](../../src/components/studios/LorebookStudio.tsx) | 155–181 browsing scope/draft/engine; 216–218 synchronization; 467–473 source attribution/layout; 743–765 production editor. |
+| [BookView.tsx](../../src/components/studios/lorebook/BookView.tsx) | 191–267 draft loading/autosave/flush; 611–634 production editor/context. |
+| [App.tsx](../../src/App.tsx) | 232–280 save pipeline; 312–319 House filtering/browse scope; 325–367 House switch; 444–480 queued autosave; 556 Recent helper; 600–650 guarded normal open; 1153–1162 inert boundary/layout inputs; 1330–1335 recovery/restart UI. |
+| [AppLayout.tsx](../../src/components/layout/AppLayout.tsx) | 469–476,714–719 sidebar/main layout; 885–909 production Studio inputs; 912–934 Manuscript host; 940–960 dashboard host. |
+| [universe.ts](../../src/utils/universe.ts) | 105–112 metadata parse; 130–165 UUID/legacy Universe resolver; 544 onward legacy entity matching; 848–887 reverse office lookup. |
+| [lorebookNavigation.ts](../../src/utils/lorebookNavigation.ts) | 25–55 stricter source attribution; 68–82 independent sidebar filtering/preferences. |
+| [loreTemplateProse.ts](../../src/utils/loreTemplateProse.ts) | 3–24 exact display-only template suppression. |
+| [stateEngine.ts](../../src/utils/stateEngine.ts) | 918–964 historical cache/key/limit and lookup/clear function. |
+| [EntityLinkField.tsx](../../src/components/studios/lorebook/EntityLinkField.tsx) | 93–103 candidate source; 137–151 legacy analysis; 154–168 explicit canonical relationship creation. |
+| [relationships.ts](../../src/utils/relationships.ts) | 29–37 contextual relationship identity/filtering. |
+| [types/index.ts](../../src/types/index.ts) | 27–30 metadata/body separation; 172–200 character aliases/unknown keys; 267 onward Lorebook metadata. |
+| [api.ts](../../src/services/api.ts) | 192–195 browser mock read; 1202–1206 metadata listing and body read APIs. |
+| [commands.rs](../../src-tauri/src/commands.rs) | 38–67 House-scoped list and UUID read routes. |
+| [organization.rs](../../src-tauri/src/organization.rs) | 58–80 canonical read/identity handling without persistence. |
+| [storage.rs](../../src-tauri/src/storage.rs) | 814–855 safe body/frontmatter read. |
+| [publication/export.rs](../../src-tauri/src/publication/export.rs) | 175–244 source ownership/archive/canon filtering; 246 onward explicitly selected chapter sources. |
+| [publication/generator.rs](../../src-tauri/src/publication/generator.rs) | 153–180 reader projection/cutoff; 555 onward historical filtering. |
+| [publication/models.rs](../../src-tauri/src/publication/models.rs) | 189–195 spoiler/archive options. |
+| [ROADMAP.md](../ROADMAP.md) | 36–39,114: existing E3 persistent-reference scope. |
+| [Portable Universe format](../reference/PORTABLE_UNIVERSE_FORMAT_V1.md) | 296,395–396: excluded UI state and reconstructed Echo data. |
 | [Acceptance remediation report](acceptance-remediation-beta4.md) | 12–13 display suppression/sections; 35–36 prior browser/viewport evidence; 60 packaged checklist. |
-| [E0 tests](../tests/echo_editor_prototype.test.ts) | 33–344 recognition, ephemeral confirmation, unchanged prose. |
-| [E2 tests](../tests/phase_e2_live_lore_recognition.test.ts) | 249–545 matching, aliases, ambiguity, scope, undo/performance. |
-| [Chapter integration tests](../tests/phase_e2_5_chapter_editor_integration.test.ts) | 248–606 scope, fields, state preservation, save coordinator, 6k-word matcher. |
-| [Dossier formatting tests](../tests/issue_a_b_wrapping_dossier.test.ts) | 56–206 canonical-body conversion and safe renderer. |
-| [Historical Echo tests](../tests/phase_w4_echo_historical_context.test.ts) | 227–568 milestone/branch resolution and cache behavior. |
-| [Acceptance remediation tests](../tests/acceptance_remediation.test.ts) | 104–143 factory suppression, relationship description preservation, ordinary items. |
-| [Browser acceptance harness](../tests/browser/acceptance.tsx) | 111–125 mounted dossier suppression/section controls. |
+| [E0 tests](../../tests/echo_editor_prototype.test.ts) | 33–344 recognition, ephemeral confirmation, unchanged prose. |
+| [E2 tests](../../tests/phase_e2_live_lore_recognition.test.ts) | 249–545 matching, aliases, ambiguity, scope, undo/performance. |
+| [Chapter integration tests](../../tests/phase_e2_5_chapter_editor_integration.test.ts) | 248–606 scope, fields, state preservation, save coordinator, 6k-word matcher. |
+| [Dossier formatting tests](../../tests/issue_a_b_wrapping_dossier.test.ts) | 56–206 canonical-body conversion and safe renderer. |
+| [Historical Echo tests](../../tests/phase_w4_echo_historical_context.test.ts) | 227–568 milestone/branch resolution and cache behavior. |
+| [Acceptance remediation tests](../../tests/acceptance_remediation.test.ts) | 104–143 factory suppression, relationship description preservation, ordinary items. |
+| [Browser acceptance harness](../../tests/browser/acceptance.tsx) | 111–125 mounted dossier suppression/section controls. |
 
 Implementation remains unapproved and unstarted. The report deliberately leaves runtime-only behavior and unresolved policy choices labeled rather than claiming defects or changing application behavior to resolve them.

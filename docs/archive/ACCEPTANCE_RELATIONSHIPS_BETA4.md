@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # v0.8.0-beta.4 acceptance fixes: relationship aggregation and publication
 
 Date: 2026-10-28. The application version remains `0.8.0-beta.4`. No commit, push, tag, stable promotion, or release was performed. Existing uncommitted work was preserved. Portable package schemas and recovery/import/export logic were not changed.

@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # v0.6.2 Relationship Graph, Reciprocal Synchronization & Archive Safety
 
 Date: 2026-10-19 (Asia/Shanghai). Windows / PowerShell. No commit, push, tag, publication or release.

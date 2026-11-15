@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Stage 1 documentation restructure proposal; executed structure is indexed in [../README.md](../README.md).
+
 # Documentation Restructure Proposal (Stage 1 Audit)
 
 **Branch:** `docs-restructure`  
@@ -184,7 +186,7 @@ Places that **will break** when files move unless updated:
    - `docs/living-entity-states-acceptance-report.md` links to `v0.8.0-release-candidate-acceptance.md`.
    - `docs/DOCUMENTATION_AUDIT_v0.6.2.md` and `docs/TEST_REPORT_*.md` link to `../SYSTEM_DESIGN.md`, `README.md`, `TEST_REPORT_v0.6.2_GRAPH_SAFETY.md`, `LOREBOOK_ARCHITECTURE_UX_AUDIT.md`.
 5. **External/ephemeral links in `docs/v0.8.0-release-candidate-acceptance.md`**: 27 links to `../scratch/rc-acceptance/...` (will break if `scratch/` is cleaned or moved).
-6. **Machine-specific links in `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md`**: 12 `file:///d:/Jetbrains_IDE_Projects/rustrover/MetaCognitionNotebook/...` links (need conversion to repo-relative links if kept in `docs/`).
+6. **Machine-specific links in `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md`**: 12 `../../...` links (need conversion to repo-relative links if kept in `docs/`).
 
 ---
 

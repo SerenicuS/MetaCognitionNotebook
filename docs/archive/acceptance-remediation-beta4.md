@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # v0.8.0-beta.4 acceptance remediation
 
 The starting working tree was clean. Commit `78339833566c04caa2ab09337f09ce4ce7a6a029` (`0.8.0-beta.4`) checkpointed the completed feature work. No version change, commit, push, tag, release, or promotion was performed.

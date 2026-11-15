@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # Echo Nested Lore Exploration — implementation and acceptance
 
 Implemented against `0.8.0-beta.4` on 2026-10-31. No version bump or release was made. The pre-existing untracked architecture audit was preserved.

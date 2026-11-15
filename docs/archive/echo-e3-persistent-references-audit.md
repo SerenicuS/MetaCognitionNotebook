@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # MetaCognition Notebook — Echo Library E3: Persistent References & Pronoun Binding Architecture Audit and Implementation Plan
 
 **Audit Date:** 2026-10-31  

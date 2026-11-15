@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Long-form roadmap preserved as-is; active milestones live in [../ROADMAP.md](../ROADMAP.md) and long-term vision in [../VISION.md](../VISION.md).
+
 
 # MetaCognition Notebook — Development Roadmap
 

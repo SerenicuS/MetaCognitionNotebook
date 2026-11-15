@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # Echo Library E3: Persistent References & Pronoun Binding — Acceptance & Remediation Report
 
 **Date:** 2026-10-31  

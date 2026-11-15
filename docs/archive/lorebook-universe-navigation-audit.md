@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # House, Universe, and Lorebook navigation architecture audit
 
 Audit date: 2026-10-30 (Asia/Shanghai). Inspected checkpoint: `f6113ffe3c9a2f9a5358d24662b147032a9a419b`, titled `0.8.0-beta.4`. The working tree was clean before this audit.
@@ -427,10 +429,10 @@ A refresh failure retains the committed result, disables Open Imported Universe,
 
 Implementation files:
 
-- [AppContent wiring](../src/App.tsx), [scope hook](../src/hooks/useLorebookScope.ts), [safe projections/creation checks](../src/utils/lorebookNavigation.ts), and [import navigation coordinator](../src/services/lorebookNavigation.ts).
-- [AppLayout](../src/components/layout/AppLayout.tsx), [scope selector](../src/components/studios/lorebook/LorebookScopeSelector.tsx), and [LorebookStudio](../src/components/studios/LorebookStudio.tsx).
-- [UniverseSelector](../src/components/studios/lorebook/UniverseSelector.tsx), [UniverseDashboard](../src/components/studios/lorebook/UniverseDashboard.tsx), [BookView](../src/components/studios/lorebook/BookView.tsx), [CreateDocumentModal](../src/components/common/CreateDocumentModal.tsx), and [PortableUniverseModal](../src/components/studios/lorebook/PortableUniverseModal.tsx).
-- [Focused tests](../tests/lorebook_navigation.test.ts), [disposable fixtures](../tests/fixtures/lorebookNavigation.ts), [browser harness](../tests/browser/universe-navigation.tsx), its [HTML entry](../tests/browser/universe-navigation.html), and the test command in [package.json](../package.json).
+- [AppContent wiring](../../src/App.tsx), [scope hook](../../src/hooks/useLorebookScope.ts), [safe projections/creation checks](../../src/utils/lorebookNavigation.ts), and [import navigation coordinator](../../src/services/lorebookNavigation.ts).
+- [AppLayout](../../src/components/layout/AppLayout.tsx), [scope selector](../../src/components/studios/lorebook/LorebookScopeSelector.tsx), and [LorebookStudio](../../src/components/studios/LorebookStudio.tsx).
+- [UniverseSelector](../../src/components/studios/lorebook/UniverseSelector.tsx), [UniverseDashboard](../../src/components/studios/lorebook/UniverseDashboard.tsx), [BookView](../../src/components/studios/lorebook/BookView.tsx), [CreateDocumentModal](../../src/components/common/CreateDocumentModal.tsx), and [PortableUniverseModal](../../src/components/studios/lorebook/PortableUniverseModal.tsx).
+- [Focused tests](../../tests/lorebook_navigation.test.ts), [disposable fixtures](../../tests/fixtures/lorebookNavigation.ts), [browser harness](../../tests/browser/universe-navigation.tsx), its [HTML entry](../../tests/browser/universe-navigation.html), and the test command in [package.json](../../package.json).
 
 Echo, linking/relationship graphs, historical state/alternate continuities, publication, Portable packages, and the other studios continue receiving the complete appropriate House document collection and canonical plan. Tool-specific continuity, milestone, import/export destination, and publication choices remain local operation/inspection state, separate from sidebar browsing. No filtered plan is saved. Canonical Markdown/frontmatter, UUIDs, SQLite indexing, relationship identities/explanations, publication privacy/spoiler policies, Portable v1 serialization, and Vault backend code were not changed.
 

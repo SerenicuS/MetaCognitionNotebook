@@ -1,3 +1,5 @@
+> **Archived / Superseded:** Historical audit or verification record preserved as-is; see [../STATUS.md](../STATUS.md), [../ARCHITECTURE.md](../ARCHITECTURE.md), and [../README.md](../README.md) for current authoritative documentation.
+
 # Universe overview and milestone narrative context — acceptance report
 
 Date: 2026-10-28. Version remains `0.8.0-beta.4`. No commit, push, tag, release, or stable promotion was performed. Existing uncommitted work, including the previous relationship acceptance fixes, was preserved.
