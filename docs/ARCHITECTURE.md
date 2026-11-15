@@ -385,7 +385,7 @@ House scoping in Lorebook operates at the **Universe** boundary via `universe_id
    Every `Universe.id` in the Web of Thought `Plan` belongs to **at most one** explicit `HouseRecord.universe_ids` list in `house_registry`.
 2. **Invariant L2 — No Duplicate Universe Assignments:**
    The sets of `universe_ids` across all `HouseRecord` entries in `house_registry.houses` must be pairwise disjoint:
-   $\forall H_i \neq H_j,\quad H_i.\text{universe\_ids} \cap H_j.\text{universe\_ids} = \emptyset$
+   $$\forall H_i \neq H_j,\quad H_i.\text{universe\_ids} \cap H_j.\text{universe\_ids} = \emptyset$$
    Any attempt to assign a `universe_id` to a House removes it from any prior House within the same atomic registry update, or rejects duplicate registry payloads during validation.
 3. **Invariant L3 — Default Resolution for Legacy/Unassigned Universes:**
    Any `Universe` present in the Web of Thought `Plan` whose `id` is not listed in any `HouseRecord.universe_ids` resolves deterministically to `default_house_id` (`"house-default"`).
