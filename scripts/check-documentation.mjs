@@ -6,8 +6,16 @@ import assert from 'node:assert/strict';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
-const files = ['README.md', 'SYSTEM_DESIGN.md', ...readdirSync(resolve(root, 'docs'))
-  .filter(name => name.endsWith('.md')).map(name => `docs/${name}`)];
+function walkDocs(relDir) {
+  const out = [];
+  for (const entry of readdirSync(resolve(root, relDir), { withFileTypes: true })) {
+    const childRel = `${relDir}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...walkDocs(childRel));
+    else if (entry.name.endsWith('.md')) out.push(childRel);
+  }
+  return out.sort();
+}
+const files = ['README.md', ...walkDocs('docs')];
 const prose = text => text.replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm, '');
 function anchors(text) {
   const counts = new Map();
@@ -51,8 +59,15 @@ const footerMatch = footer.match(/MetaCognition Notebook v([\d.]+) Beta (\d+)/);
 const footerVersion = footerMatch ? `${footerMatch[1]}-beta.${footerMatch[2]}` : undefined;
 for (const version of [pkg.version, lock.version, lock.packages[''].version, tauri.version,
   cargoVersion, cargoLockVersion, footerVersion]) assert.equal(version, '0.8.0-beta.4');
-for (const path of ['README.md', 'SYSTEM_DESIGN.md', 'docs/ROADMAP.md']) {
+for (const path of ['README.md', 'docs/ARCHITECTURE.md', 'docs/ROADMAP.md']) {
   assert.ok(read(path).includes('v0.8.0-beta.4'), path);
+}
+const docsIndex = prose(read('docs/README.md'));
+for (const docFile of walkDocs('docs')) {
+  const relFromDocs = relative(resolve(root, 'docs'), resolve(root, docFile)).replace(/\\/g, '/');
+  if (!docsIndex.includes(`(${relFromDocs})`)) {
+    errors.push(`docs/README.md: unindexed ${docFile}`);
+  }
 }
 const testFiles = readdirSync(resolve(root, 'tests')).filter(name => name.endsWith('.test.ts'));
 const listedTests = [...pkg.scripts.test.matchAll(/tests\/([^ ]+\.test\.ts)/g)].map(match => match[1]);

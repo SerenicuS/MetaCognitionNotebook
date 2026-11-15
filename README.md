@@ -304,7 +304,7 @@ MetaCognition Notebook provides distinct formats for saving, migrating, and shar
 
 Poetry packages have separate responsibilities: `.mcpoem` carries poem editing metadata, including stanza identities, cipher scope backups and unresolved mappings. `.mckey` carries decoding data with an optional `recovery_version: 1` cipher-editing extension; `.mccipher` bundles that key with encoded text. Their envelope/key versions are separate from cipher algorithm 1.0/2.0. Recovery fields are validated and preserved by current TS/Rust paths; unsupported recovery versions are rejected. Legacy v1 keys still import. A key/package does not replace a complete poem or notebook backup. Vault is the whole-notebook recovery mechanism; Poetry-inclusive Universe sharing would be a separately scoped enhancement.
 
-Per-stanza editing uses add/delete/up/down controls. Split/merge helpers and conservative external-text reconciliation are tested at the engine level; explicit split/merge buttons, drag-and-drop and structural metadata undo are not claimed as delivered UI. See [release acceptance](docs/v0.8.0-release-candidate-acceptance.md).
+Per-stanza editing uses add/delete/up/down controls. Split/merge helpers and conservative external-text reconciliation are tested at the engine level; explicit split/merge buttons, drag-and-drop and structural metadata undo are not claimed as delivered UI. See [release acceptance](docs/archive/v0.8.0-release-candidate-acceptance.md).
 
 ### Organize Your Creative Space
 
@@ -388,23 +388,26 @@ npm ci
 npm run tauri -- dev
 ```
 
-### Build Native Desktop Bundles
+### Build the Windows NSIS Installer
 
-**Windows (NSIS Installer):**
 ```bash
 npm run tauri -- build --bundles nsis
 ```
-The installer is generated under `target/release/bundle/nsis/` (or `src-tauri/target/release/bundle/nsis/`).
 
-**Linux (`.deb` and `.rpm` Bundles):**
+The installer will be generated under `target/release/bundle/nsis/` (or `src-tauri/target/release/bundle/nsis/`).
+
+### Build the Linux `.deb` and `.rpm` Bundles
+
 Because RPM `Version` forbids hyphens (`0.8.0-beta.4`), generate the Tauri config override first so RPM maps to `Version: 0.8.0` and `Release: 0.beta.4`:
+
 ```bash
 node scripts/rpm-version.mjs --write /tmp/tauri.rpm.json
 npm run tauri -- build --bundles deb,rpm --config /tmp/tauri.rpm.json
 ```
+
 Bundles are generated under `target/release/bundle/deb/` and `target/release/bundle/rpm/`.
 
-### Run Tests & Verification
+### Run Tests
 
 ```bash
 npm test

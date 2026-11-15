@@ -85,7 +85,7 @@ Total project markdown files: **37** (`1` root + `36` in `docs/`), totaling **11
 | **`FINAL` doc with `Target` / `Current Scope` / `Phase 2` wording** | `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md` L3 (`FINAL ARCHITECTURAL SPECIFICATION — PHASES 1–4 ... COMPLETED`) vs. L264 (`Phase 3/4 Target`), L284 (`Phase 1 ... Current Scope`), L292 (`Stop and report after Phase 1`), L305 (`## 9. Phase 2 Implementation Status`) | **Verifiable from repo** (Phases 1–4 are implemented; `HOUSE_FIRST_*` retains historical phase-plan prose) |
 | **In-app Help section count mismatch** | `README.md` L460 (`11 chapters, 43 sections`); `docs/README.md` L3 (`11 chapters, 44 sections`); `src/help/manual.ts` (`55` `{id:'...'}` entries) | **Verifiable from repo** (`src/help/manual.ts` has 55 section IDs) |
 | **Case-insensitive filename collision** | `docs/ROADMAP.md` (199 lines) and `docs/roadmap.md` (1,552 lines) coexist in `docs/` | **Needs author decision** (merge into one `docs/ROADMAP.md` and archive/remove `docs/roadmap.md` so Windows/macOS checkouts do not collide) |
-| **Stale platform & path references** | `docs/roadmap.md` L9 (`Platform focus: Windows desktop`); `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md` has `file:///d:/Jetbrains_IDE_Projects/rustrover/...` links; `README.md`, `docs/README.md`, `scripts/check-documentation.mjs` point to root `SYSTEM_DESIGN.md` after it was moved to `docs/` | **Verifiable from repo** |
+| **Stale platform & path references** | `docs/roadmap.md` L9 (`Platform focus: Windows desktop`); `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md` has `file://d:/Jetbrains_IDE_Projects/rustrover/...` links; `README.md`, `docs/README.md`, `scripts/check-documentation.mjs` point to root `SYSTEM_DESIGN.md` after it was moved to `docs/` | **Verifiable from repo** |
 
 ---
 
@@ -176,7 +176,7 @@ Places that **will break** when files move unless updated:
 1. **`scripts/check-documentation.mjs`**:
    - Lines 9–10: hardcodes `'SYSTEM_DESIGN.md'` at repo root and only reads top-level `docs/*.md` (would miss `docs/reference/` and `docs/archive/`).
    - Lines 54–56: hardcodes `['README.md', 'SYSTEM_DESIGN.md', 'docs/ROADMAP.md']` for version-string assertion.
-   - Line 26: rejects `file:///` URIs (currently triggered by `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md` once scanned).
+   - Line 26: rejects `file://` URIs (currently triggered by `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md` once scanned).
 2. **`README.md`**: local links to `SYSTEM_DESIGN.md`, `docs/echo-nested-exploration-implementation.md`, `docs/v0.8.0-release-candidate-acceptance.md`, `docs/PORTABLE_UNIVERSE_FORMAT_V1.md`, `docs/ROADMAP.md`, `docs/README.md`.
 3. **`docs/README.md`**: relative links to `../SYSTEM_DESIGN.md`, `PORTABLE_UNIVERSE_FORMAT_V1.md`, `v0.8.0-release-candidate-acceptance.md`, `DOCUMENTATION_AUDIT_v0.6.2.md`, `LOREBOOK_ARCHITECTURE_UX_AUDIT.md`, and all 15 `TEST_REPORT_*.md` files.
 4. **Cross-doc links inside `docs/`**:
@@ -201,7 +201,7 @@ Places that **will break** when files move unless updated:
   - `Accepted / Released` — native acceptance passed and tagged/released.
   - `Archived / Superseded` — historical record; top line links to current authoritative doc.
 - **Single source for dates & counts:** Automated test counts, clippy/build results, and RC/platform acceptance status live **only** in `docs/STATUS.md` (with explicit run date, OS, and commit/branch). `README.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` link to `docs/STATUS.md` instead of repeating counts.
-- **Link hygiene:** Repo-relative markdown links only (`../src/...`, `reference/...`); zero `file:///` URIs.
+- **Link hygiene:** Repo-relative markdown links only (`../src/...`, `reference/...`); zero `file://` URIs.
 
 ---
 
@@ -210,5 +210,5 @@ Places that **will break** when files move unless updated:
 1. **Uncommitted root-to-`docs/` moves:** Should Stage 2 commit the already-moved `docs/SYSTEM_DESIGN.md`, `docs/HOUSE_FIRST_ARCHITECTURE_DESIGN.md`, and `docs/roadmap.md` into the new `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and `docs/archive/` layout directly?
 2. **Release-verdict framing in `docs/STATUS.md`:** `echo-e3-acceptance-report.md` says `READY FOR RELEASE CANDIDATE (v0.8.0-beta.5)` while `v0.8.0-release-candidate-acceptance.md` says `NO-GO for final v0.8.0 stable` (`RC-06 BLOCKED`). How should `docs/STATUS.md` state the current release status (e.g., `0.8.0-beta.4` baseline, `v0.8.0` stable `NO-GO / RC-06 Blocked`, Linux port in progress on `linux-port`)?
 3. **Long-term future studios (`docs/roadmap.md` Parts II–VI):** Should the detailed future studio proposals (Philosophy/Poetry expansions, Notes Studio, Essay Studio) be merged into `docs/ROADMAP.md` in full, or summarized in `docs/ROADMAP.md` with the full text kept in `docs/archive/roadmap.md`?
-4. **Scope of `scripts/check-documentation.mjs` update:** Should Stage 2 update `scripts/check-documentation.mjs` to recursively check `docs/reference/` and `docs/archive/`, fix the `SYSTEM_DESIGN.md` → `docs/ARCHITECTURE.md` version check, and fix the `file:///` links in archived `HOUSE_FIRST_ARCHITECTURE_DESIGN.md`?
+4. **Scope of `scripts/check-documentation.mjs` update:** Should Stage 2 update `scripts/check-documentation.mjs` to recursively check `docs/reference/` and `docs/archive/`, fix the `SYSTEM_DESIGN.md` → `docs/ARCHITECTURE.md` version check, and fix the `file://` links in archived `HOUSE_FIRST_ARCHITECTURE_DESIGN.md`?
 5. **`scratch/rc-acceptance/` links in `docs/v0.8.0-release-candidate-acceptance.md`:** When archiving `v0.8.0-release-candidate-acceptance.md`, should its 27 `../scratch/...` links be left as-is (historical) or converted to plain text paths so `check-documentation.mjs` passes even if `scratch/` is deleted later?

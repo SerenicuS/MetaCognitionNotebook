@@ -98,4 +98,4 @@ Earlier point-in-time test counts and verification matrices are preserved in `do
 
 ### Archived Reports Index
 - **Beta 4 Narrative Context & Relationships (2026-10-28):** [ACCEPTANCE_NARRATIVE_CONTEXT_BETA4.md](archive/ACCEPTANCE_NARRATIVE_CONTEXT_BETA4.md), [ACCEPTANCE_RELATIONSHIPS_BETA4.md](archive/ACCEPTANCE_RELATIONSHIPS_BETA4.md), [acceptance-remediation-beta4.md](archive/acceptance-remediation-beta4.md).
-- **v0.3.0 – v0.6.2 Historical Test Reports:** Indexed in [docs/README.md](README.md#archived-reports-and-audits).
+- **v0.3.0 – v0.6.2 Historical Test Reports:** Indexed in [docs/README.md](README.md#historical-reports).
