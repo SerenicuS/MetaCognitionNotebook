@@ -19,6 +19,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { StudioIcon } from '@/components/common/BrandIcon';
+import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { getHouseUniverses, getEnabledStudios } from '@/utils/house';
 import type { HouseRecord } from '@/types';
 import { cn } from '@/utils/cn';
@@ -509,21 +510,27 @@ export const CreateDocumentModal: React.FC<CreateDocumentModalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-foreground block mb-1.5">
+              <label
+                id="create-doc-poetic-form-label"
+                htmlFor="create-doc-poetic-form"
+                className="text-xs font-medium text-foreground block mb-1.5"
+              >
                 Poetic Form
               </label>
-              <select
+              <SelectDropdown
+                id="create-doc-poetic-form"
+                ariaLabelledBy="create-doc-poetic-form-label"
                 value={poeticForm}
-                onChange={e => setPoeticForm(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="Free Verse">Free Verse</option>
-                <option value="Rhymed Stanzas">Rhymed Stanzas</option>
-                <option value="Sonnet">Sonnet (Petrarchan / Shakespearean)</option>
-                <option value="Haiku / Tanka">Haiku / Tanka</option>
-                <option value="Villanelle">Villanelle</option>
-                <option value="Ode / Elegy">Ode / Elegy</option>
-              </select>
+                onChange={setPoeticForm}
+                options={[
+                  { value: 'Free Verse', label: 'Free Verse' },
+                  { value: 'Rhymed Stanzas', label: 'Rhymed Stanzas' },
+                  { value: 'Sonnet', label: 'Sonnet (Petrarchan / Shakespearean)' },
+                  { value: 'Haiku / Tanka', label: 'Haiku / Tanka' },
+                  { value: 'Villanelle', label: 'Villanelle' },
+                  { value: 'Ode / Elegy', label: 'Ode / Elegy' },
+                ]}
+              />
             </div>
 
             <div>
