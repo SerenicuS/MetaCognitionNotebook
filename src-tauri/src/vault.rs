@@ -1022,18 +1022,7 @@ pub async fn vault_open_folder(app: tauri::AppHandle) -> Result<()> {
         use tauri::Manager;
         let folder = app.path().app_local_data_dir().map_err(err)?.join("Vault");
         fs::create_dir_all(&folder).map_err(err)?;
-        #[cfg(windows)]
-        {
-            std::process::Command::new("explorer.exe")
-                .arg(folder)
-                .spawn()
-                .map_err(err)?;
-            Ok(())
-        }
-        #[cfg(not(windows))]
-        {
-            Err("Open folder is available on Windows".into())
-        }
+        crate::open_directory_in_file_manager(&folder)
     })
     .await
     .map_err(err)?

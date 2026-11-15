@@ -226,32 +226,9 @@ pub async fn music_get_track_bytes(
 #[tauri::command]
 pub async fn music_open_folder(app: tauri::AppHandle) -> Result<(), String> {
     let music_dir = resolve_music_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        #[cfg(windows)]
-        {
-            std::process::Command::new("explorer.exe")
-                .arg(&music_dir)
-                .spawn()
-                .map_err(|e| format!("Failed to open Explorer: {}", e))?;
-        }
-        #[cfg(target_os = "macos")]
-        {
-            std::process::Command::new("open")
-                .arg(&music_dir)
-                .spawn()
-                .map_err(|e| format!("Failed to open Finder: {}", e))?;
-        }
-        #[cfg(all(unix, not(target_os = "macos")))]
-        {
-            std::process::Command::new("xdg-open")
-                .arg(&music_dir)
-                .spawn()
-                .map_err(|e| format!("Failed to open file manager: {}", e))?;
-        }
-        Ok(())
-    })
-    .await
-    .map_err(|e| format!("Task execution failed: {}", e))?
+    tauri::async_runtime::spawn_blocking(move || crate::open_directory_in_file_manager(&music_dir))
+        .await
+        .map_err(|e| format!("Task execution failed: {}", e))?
 }
 
 // -----------------------------------------------------------------------------

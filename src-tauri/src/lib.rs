@@ -13,6 +13,34 @@ pub mod publication;
 
 use tauri::Manager;
 
+pub(crate) fn file_manager_command(path: &std::path::Path) -> std::process::Command {
+    #[cfg(windows)]
+    let mut cmd = std::process::Command::new("explorer.exe");
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(path);
+    cmd
+}
+
+/// Opens an existing directory in the platform's file manager.
+pub(crate) fn open_directory_in_file_manager(path: &std::path::Path) -> Result<(), String> {
+    if path
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err("Invalid directory path: parent traversal is not allowed".into());
+    }
+    if !path.is_dir() {
+        return Err(format!("Directory does not exist: {}", path.display()));
+    }
+    file_manager_command(path)
+        .spawn()
+        .map_err(|e| format!("Failed to open file manager: {}", e))?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -118,4 +146,35 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsStr;
+
+    #[test]
+    fn open_directory_rejects_missing_and_traversal_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let traversal = dir.path().join("..").join("somewhere");
+        assert!(open_directory_in_file_manager(&traversal).is_err());
+
+        let missing = dir.path().join("does-not-exist");
+        assert!(open_directory_in_file_manager(&missing).is_err());
+    }
+
+    #[test]
+    fn file_manager_command_uses_platform_opener() {
+        let dir = tempfile::tempdir().unwrap();
+        let cmd = file_manager_command(dir.path());
+        #[cfg(windows)]
+        let expected = "explorer.exe";
+        #[cfg(target_os = "macos")]
+        let expected = "open";
+        #[cfg(all(unix, not(target_os = "macos")))]
+        let expected = "xdg-open";
+        assert_eq!(cmd.get_program(), OsStr::new(expected));
+        let args: Vec<&OsStr> = cmd.get_args().collect();
+        assert_eq!(args, vec![dir.path().as_os_str()]);
+    }
 }
