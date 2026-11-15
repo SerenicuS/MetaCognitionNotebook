@@ -3,7 +3,19 @@
 Status: implemented backend export and read-only inspection for v0.8.0-beta.4.
 This document describes `.mcuniverse` packages, not Vault `.mcbackup` files.
 Import mutation, ID remapping, publication/PDF rendering, and final UI integration
-are outside L1. No application version or existing canonical schema is changed.
+are outside L1 (subsequently implemented in L2a–L4; see [ARCHITECTURE.md](../ARCHITECTURE.md)). No application version or existing canonical schema is changed.
+
+## Table of Contents
+
+- [Implementation and APIs](#implementation-and-apis)
+- [Container and bounds](#container-and-bounds)
+- [Manifest schema](#manifest-schema)
+- [Canonical dependency collection](#canonical-dependency-collection)
+- [Ordering and later remapping](#ordering-and-later-remapping)
+- [Snapshot and publication safety](#snapshot-and-publication-safety)
+- [Deliberately unsupported in L1](#deliberately-unsupported-in-l1)
+- [Consequences for L2](#consequences-for-l2)
+- [L1 verification record — 2026-10-28](#l1-verification-record--2026-10-28)
 
 ## Implementation and APIs
 
@@ -393,22 +405,13 @@ reindexing, and performs no House/catalog/document mutation.
 8. Assets retain source-relative references. L2 must restore a compatible relative
    layout or rewrite supported destinations using the declared mapping.
 9. Reconstruct Echo names/aliases/dossiers and historical caches from canonical data.
-   No persistent Echo E3 prose-span records exist in this format.
+   *(Note: At L1, no persistent Echo E3 prose-span records existed; post-L2b Echo E3 `metadata.echo_references` validation and Separate Copy UUID remapping are documented in [ARCHITECTURE.md](../ARCHITECTURE.md).)*
 10. L1 does not supply import transaction/recovery semantics; durable multi-file
     publication and checked index reconstruction remain required L2 work.
 
 ## L1 verification record — 2026-10-28
 
-| Verification | Exact result |
-| --- | --- |
-| `cargo test --locked --offline` | 133 library tests + 3 Thinking Desk integration tests + 10 Workshop integration tests passed; 0 failures (146 total) |
-| New portable Rust coverage | 27 tests passed within the library suite |
-| `npm test` | 617 tests, 46 suites; 617 passed, 0 failed/cancelled/skipped/todo |
-| New frontend contracts/ordering coverage | 5 tests passed within the frontend suite |
-| `npx tsc --noEmit` | Passed; the final production build also reran TypeScript checking |
-| `npm run build` | Passed: TypeScript and Vite production build; existing large-chunk advisory remains |
-| `rustfmt --check --edition 2021 src-tauri/src/portable.rs` | Passed |
-| `git diff --check` on changed tracked L1 files | Passed |
+Current verification results and the historical L1 verification snapshot (`2026-10-28`) are recorded in [STATUS.md](../STATUS.md#portable-universe-l1-verification-snapshot-2026-10-28).
 
 Filesystem tests ran outside the sandbox after the sandbox denied temporary-file
 publication/rename operations. Native Windows filesystem behavior was exercised;
@@ -430,4 +433,4 @@ Changed files for L1 (pre-existing working-tree changes are separate):
 - `tests/portable_universe.test.ts`
 - `tests/fixtures/portable_chapter_order.json`
 - `package.json` (test-suite registration only)
-- `docs/PORTABLE_UNIVERSE_FORMAT_V1.md`
+- `docs/reference/PORTABLE_UNIVERSE_FORMAT_V1.md`

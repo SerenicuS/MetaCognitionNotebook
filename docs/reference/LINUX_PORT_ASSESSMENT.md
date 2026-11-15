@@ -5,20 +5,27 @@
 **Scope:** Assessment-only pass on Fedora KDE Plasma (`x86_64`, WebKitGTK 4.1, Node 22, stable Rust). No source, config, or lockfiles were modified.  
 **Goal:** First-class Windows + Linux support (macOS only if low-cost).
 
+## Table of Contents
+
+- [1. Baseline Verification Results (Linux `x86_64`)](#1-baseline-verification-results-linux-x86_64)
+- [2. Prioritized Issue List](#2-prioritized-issue-list)
+- [3. Codebase Audit Summary (By Category)](#3-codebase-audit-summary-by-category)
+- [4. Data Portability Analysis (Windows ↔ Linux)](#4-data-portability-analysis-windows--linux)
+- [5. Linux Packaging Plan](#5-linux-packaging-plan)
+- [6. Proposed GitHub Actions Matrix (`windows-latest` + `ubuntu`)](#6-proposed-github-actions-matrix-windows-latest--ubuntu)
+- [7. New Tests Needed for Cross-Platform Safety](#7-new-tests-needed-for-cross-platform-safety)
+- [8. Where Unsure / Needs Runtime Verification on Fedora KDE Plasma](#8-where-unsure--needs-runtime-verification-on-fedora-kde-plasma)
+
 ---
 
 ## 1. Baseline Verification Results (Linux `x86_64`)
 
-| Check | Outcome | Details |
-|---|---|---|
-| `npm ci` | **PASS** (with network) | Failed in offline sandbox; with network access installed 193 packages cleanly (exit 0). |
-| `npx tsc --noEmit` | **PASS** | Exit 0, zero type errors. |
-| `npm run build` (`tsc && vite build`) | **PASS** | Exit 0; 1,971 modules transformed in 26.42s. Rollup emits a chunk-size warning for `dist/assets/index-*.js` (2,242.99 kB). |
-| `npm test` | **PASS** | Exit 0; **815 passed, 0 failed, 0 skipped** across 48 suites. |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | **PASS** | Exit 0; **213 passed, 0 failed** (193 lib unit tests, 7 `poetry_release_integrity`, 3 `thinking_desk`, 10 `workshop`). |
-| `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings` | **FAIL** | Exit 101; **18 lint errors** under `-D warnings` (all cross-platform, not Linux-specific):<br>• `src-tauri/src/storage.rs:1450` (`needless_borrow` in `format!`)<br>• `src-tauri/src/cipher.rs` (too many arguments 9/7; `sort_by_key` at `:468`; manual char comparison; collapsible `if`)<br>• `src-tauri/src/publication/generator.rs` (`sort_by_key` at `:237`; `is_none_or` at `:668`, `:690`, `:2135`; 8× `push_str("\n")` at `:901`, `:909`, `:916`, `:963`, `:989`, `:1001`, `:1059`, `:1087`)<br>• `src-tauri/src/publication/pdf.rs:108` (`new_without_default` on `PdfGenerator`) |
+Current test counts, verification results, and the pre-Phase 1 baseline snapshot are maintained in [STATUS.md](../STATUS.md#4-linux-port--cross-platform-support-linux-port).
 
-> **Note on existing uncommitted working-tree state:** `git status` shows pre-existing local edits to `src-tauri/Cargo.toml` (`rfd = { version = "0.17", default-features = false, features = ["gtk3"] }`), `Cargo.lock`, and untracked `src-tauri/gen/schemas/linux-schema.json` from prior Linux bundling tests.
+> **Post-assessment implementation status (`linux-port`):**
+> - **Phase 1 completed (`6df3e5a`–`ee4698a`):** Fixed all 18 `cargo clippy --all-targets -- -D warnings` lints; unified `vault_open_folder` and `music_open_folder` via a shared cross-platform `open_directory_in_file_manager` helper (`explorer` / `open` / `xdg-open`); resolved bundled Emotional Cipher vocabulary via Tauri `resource_dir`; added `scripts/rpm-version.mjs` for `.deb`/`.rpm` bundling (`0.8.0-beta.4` → RPM `0.8.0` / `0.beta.4`).
+> - **Icons & WebKitGTK UI fixes completed (`0b1f831`–`77bb2ca`):** Regenerated standard Linux hicolor icons (`32`, `48`, `64`, `128`, `256`, `512` px) ordered largest-first in `tauri.conf.json`; generated 66 Lanczos `srcset` variants for in-app brand/studio icons; added `color-scheme: dark`/`light` + native `<select>` styling and accessible `SelectDropdown` for Poetic Form.
+> - **Phase 2 items** (`sync_all()` on parent directories, CRLF normalization on raw reads, GStreamer `.m4a`/`.aac` fallback notes, Linux font fallbacks, CI matrix) remain planned below.
 
 ---
 

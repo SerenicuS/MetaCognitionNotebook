@@ -29,6 +29,23 @@ Built around the **Gilded Identity**, the application combines a charcoal-and-go
 
 Your writing stays in local, readable files. No mandatory cloud account is required.
 
+## Table of Contents
+
+- [Welcome to MetaCognition Notebook](#welcome-to-metacognition-notebook)
+- [See MetaCognition Notebook in Action](#-see-metacognition-notebook-in-action)
+- [Explore the Studios](#explore-the-studios)
+- [Echo Library — Live Lore Recognition & Writing Assistance](#echo-library--live-lore-recognition--writing-assistance)
+- [House of Thoughts — Workspaces Above Studios](#house-of-thoughts--workspaces-above-studios)
+- [More Than a Writing Application](#more-than-a-writing-application)
+- [Getting Started](#getting-started)
+- [Development Roadmap](#development-roadmap)
+- [Current Development Status](#current-development-status)
+- [Known Limitations](#known-limitations)
+- [Documentation](#documentation)
+- [Built With](#built-with)
+- [AI-Assisted Development](#ai-assisted-development)
+- [License](#license)
+
 ---
 
 ## 🎬 See MetaCognition Notebook in Action
@@ -218,7 +235,7 @@ Use **Back**, **Forward**, and the compact breadcrumbs to revisit entries. Makin
 
 The fallback textarea offers **Inspect lore at cursor** and the same inspect shortcuts, without inline decorations or an engine switch. Exploration preserves the original writing document, House, Universe and chapter milestone; changing that context, disabling Echo, or refreshing its catalog closes the session. Historical badges use the chapter milestone; canonical prose and static relationships are not historical reconstructions.
 
-These references are dynamic, read-only discovery suggestions. They create no permanent prose bindings, relationships, Recent openings or canonical edits. Hover opening and a docked side panel remain planned options. See the [implementation and acceptance report](docs/echo-nested-exploration-implementation.md) for verification and the outstanding packaged Windows checklist.
+These references are dynamic, read-only discovery suggestions. They create no permanent prose bindings, relationships, Recent openings or canonical edits. Hover opening and a docked side panel remain planned options. See the [implementation and acceptance report](docs/archive/echo-nested-exploration-implementation.md) for verification and the outstanding packaged Windows checklist.
 
 ---
 
@@ -342,15 +359,13 @@ Unsaved-writing protection helps prevent accidental loss during normal navigatio
 
 ### Requirements
 
-MetaCognition Notebook currently focuses on Windows desktop development.
+MetaCognition Notebook supports Windows desktop development and has an active Linux port (`linux-port`, verified on Fedora KDE Plasma x86_64 for compilation, tests, `.deb`/`.rpm` bundling, and UI/icon assets; live desktop GUI acceptance remains unverified on both platforms).
 
 To build the application from source, install:
 
-- Node.js and npm.
-- Rust and Cargo.
-- Tauri 2 desktop prerequisites.
-- Microsoft C++ Build Tools and Windows SDK.
-- Microsoft Edge WebView2.
+- **Common:** Node.js (v20+), npm, Rust (stable) and Cargo, Tauri 2 CLI prerequisites.
+- **Windows:** Microsoft C++ Build Tools, Windows SDK, and Microsoft Edge WebView2.
+- **Linux (Fedora / RHEL):** `webkit2gtk4.1-devel`, `gtk3-devel`, `libappindicator-gtk3-devel`, `librsvg2-devel`, `openssl-devel`, `rpm-build` (plus `dpkg` for `.deb` bundling).
 
 ### Clone the Repository
 
@@ -373,20 +388,30 @@ npm ci
 npm run tauri -- dev
 ```
 
-### Build the Windows NSIS Installer
+### Build Native Desktop Bundles
 
+**Windows (NSIS Installer):**
 ```bash
 npm run tauri -- build --bundles nsis
 ```
+The installer is generated under `target/release/bundle/nsis/` (or `src-tauri/target/release/bundle/nsis/`).
 
-The installer will be generated under `src-tauri/target/release/bundle/nsis/` (or `target/release/bundle/nsis/`).
+**Linux (`.deb` and `.rpm` Bundles):**
+Because RPM `Version` forbids hyphens (`0.8.0-beta.4`), generate the Tauri config override first so RPM maps to `Version: 0.8.0` and `Release: 0.beta.4`:
+```bash
+node scripts/rpm-version.mjs --write /tmp/tauri.rpm.json
+npm run tauri -- build --bundles deb,rpm --config /tmp/tauri.rpm.json
+```
+Bundles are generated under `target/release/bundle/deb/` and `target/release/bundle/rpm/`.
 
-### Run Tests
+### Run Tests & Verification
 
 ```bash
 npm test
 npx tsc --noEmit
 cargo test --manifest-path src-tauri/Cargo.toml
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+node scripts/check-documentation.mjs
 ```
 
 ### Build the Frontend
@@ -414,8 +439,8 @@ MetaCognition Notebook is actively evolving.
 | v0.6.0 | Web of Thought | Completed |
 | v0.6.1 | Help Center | Completed |
 | v0.6.2 | The Living Universe | Historical stable milestone |
-| v0.7.0 | House of Thoughts | Implemented (In Stabilization; Automated verification passed; Windows manual acceptance pending) |
-| **v0.8.0-beta.4** | **The Living Continuity** | **Current Prerelease (Web of Thought W0–W4, Echo Context, Portable Universe L0–L2b, Publication L3a–L4; Verification passed; Windows acceptance pending)** |
+| v0.7.0 | House of Thoughts | Implemented; Verified (Automated); Pending Acceptance |
+| **v0.8.0-beta.4** | **The Living Continuity** | **Current Prerelease (Web of Thought W0–W4, Echo Context, Portable Universe L0–L2b, Publication L3a–L4; Verified (Automated); Pending Acceptance)** |
 | v0.9.0 | Conversation Archive | Planned |
 | v1.0.0 | First Edition | Planned |
 
@@ -426,7 +451,7 @@ Beyond the established milestones, future development includes:
 - **Echo UI extensions**: Optional hover opening and side-panel exploration remain planned. Persistent E3 UUID bindings are implemented in the working tree and await final native acceptance.
 - **Location Sketchboard**: Spatial and regional visual planning board for worldbuilding locations and regional maps.
 - **Web of Thought Polish**: Better edge routing, label readability, and visual decluttering.
-- **Poetry Studio Expansion**: Rhyme/meter analysis remains planned. Per-stanza manual substitutions are implemented in the working tree; see the release-candidate acceptance report for stabilization evidence.
+- **Poetry Studio Expansion**: Rhyme/meter analysis remains planned. Per-stanza manual substitutions are implemented in the working tree; see [STATUS.md](docs/STATUS.md) and the [release-candidate acceptance report](docs/archive/v0.8.0-release-candidate-acceptance.md) for stabilization evidence.
 - **Philosophy Studio Expansion**: Argument Web extensions beyond current freeform and role-based blocks.
 - **Manuscript Tools Expansion**: EPUB export and revision snapshot history.
 - **Notes Studio**: Quick scratchpad and informal note-taking.
@@ -435,37 +460,18 @@ Beyond the established milestones, future development includes:
 
 These expansions do not yet have finalized release version assignments.
 
-**[View the Full Development Roadmap](docs/ROADMAP.md)**
+**[View the Full Development Roadmap](docs/ROADMAP.md)** · **[View Long-Term Product Vision](docs/VISION.md)**
 
 ---
 
 ## Current Development Status
 
-- **Latest Released Prerelease Baseline:** v0.8.0-beta.4 (*The Living Continuity*); final v0.8.0 acceptance remains pending.
-- **Current Development Milestone:** v0.8.0-beta.4 (*The Living Continuity*)
+- **Latest Released Prerelease Baseline:** `v0.8.0-beta.4` (*The Living Continuity*); final `v0.8.0` stable acceptance remains pending.
 - **User-Facing Version Label:** v0.8.0 Beta 4
-- **Release Status:** Prerelease / In Acceptance (Automated verification passed; Manual Windows acceptance pending)
+- **Offline In-App Help & Guide:** 11 chapters, 44 sections (`src/help/manual.ts`).
+- **Release & Verification Status:** Automated frontend, Rust backend, typecheck, clippy, and production build checks pass cleanly, while packaged native desktop acceptance (`RC-06` on Windows and live GUI verification on Linux/Windows) remains pending.
 
-MetaCognition Notebook v0.8.0 Beta 4 (*The Living Continuity*) introduces comprehensive universe-wide historical state and continuity tracking within Web of Thought, connecting milestone save points to the CodeMirror 6 chapter writing environment and live Echo dossiers, alongside full-fidelity Portable Universe exchange and reader-facing Lorebook publication:
-
-1. **Web of Thought Historical State Engine (W1):** Milestone-by-milestone state resolution, cycle-free ancestry validation, status presets (`Alive`/`Deceased`, `Active`/`Fallen`, `Operational`/`Destroyed`), author-defined custom statuses, and non-destructive change records in `StoryNode.changes`.
-2. **Universe State Explorer (W2):** Milestone state matrix in Universe Dashboard answering *"At this milestone in my universe, what is the state of everything?"*, status assignment modal with author notes, and "What Changed?" predecessor diff mode.
-3. **Alternate and Nested Continuities (W3):** Explicit divergence save points, state inheritance across divergence points, isolated branch histories, cycle-free validation, Book branch linking, and the "Compare Timelines" diff engine across any two milestones.
-4. **Historical Milestone Comparison:** Side-by-side comparative diffing distinguishing value modifications, provenance differences, and unassigned/introduced states across canonical history and alternate branches.
-5. **Echo Library Chapter Historical Context (W4):** Chapter milestone binding (`milestone_id` in frontmatter), milestone-aware state resolution, and direct navigation back to Web of Thought. Extends the existing implemented Echo Library (E0–E2.5); does not replace it.
-6. **Historical Entity Dossiers:** CodeMirror 6 floating dossiers displaying the entity's resolved historical status, origin provenance, and author change notes for the active chapter's milestone.
-7. **Portable Universe Export, Inspection & Safe Import (L0–L2b):** Self-contained, versioned `.mcuniverse` archives with ZIP integrity and SHA-256 verification. Comprehensive read-only import planning with separate-copy identity remapping vs. collision-checked preserve-identities policies, durable staging journals, and automatic crash recovery.
-8. **Reader-Facing Lorebook Publication (L3a–L4):** Distraction-free, privacy-filtered encyclopedia publication in Markdown (`.md`) and styled PDF (`.pdf`). Features strict field allowlists (stripping internal IDs, file paths, private notes), spoiler milestone cutoffs, and preflight font diagnostic warnings.
-9. **Milestone Creation & Entity State Assignment Fixes:** Inline first milestone creation in empty universes; canonical Lorebook document auto-registration in `plan.entities` without duplicate ID generation; backend validation in `thought.rs` enforcing Universe ID and House ownership via SQLite index; consolidated header navigation.
-10. **Documentation & Stability Improvements:** Synchronized system architecture, updated offline Help & Guide (11 chapters, 43 sections), earlier Beta 4 verification reporting 644 frontend tests (47 suites) and 183 Rust backend tests, clean TypeScript typechecks, and clean production builds.
-
-> **Clarification on Echo Library:**
-> - **Echo Library E0–E2.5 (Implemented in Beta 3 & Beta 4):** Live Lorebook recognition, boundary-aware name/alias scanning, interactive ambiguity resolution, floating contextual dossiers, CodeMirror 6 integration, user recognition toggle, and distraction-free chapter writing.
-> - **Echo Historical Context W4 (Implemented in Beta 4):** Connects chapter drafting to historical milestones, enriching dossiers with historical states.
-> - **Echo Nested Lore Exploration (Implemented in the working tree):** Interactive overview references, UUID-based choices, Back/Forward and breadcrumbs in one dossier; packaged Windows acceptance remains outstanding.
-> - **Echo Library E3 (Implemented in working tree):** Persistent, writer-bound explicit references permanently linking prose spans to entity IDs via frontmatter metadata (`metadata.echo_references`), with native CodeMirror undo/redo transaction mapping, non-inference invalidation, and a compact Manage References drawer (candidate for future `v0.8.0-beta.5`).
-
-Earlier Beta 4 verification reported 644 frontend tests across 47 test suites, 183 Rust backend tests, TypeScript typechecking, Rust Clippy, a production build, and a compiled Windows NSIS installer. Subsequent Echo implementation results are recorded in the [implementation report](docs/echo-nested-exploration-implementation.md); neither historical record establishes packaged Windows acceptance for nested exploration. Final manual Windows acceptance remains pending.
+All current test counts, verification results, and separate release-gate verdicts (`v0.8.0-beta.4` baseline, `v0.8.0` stable `NO-GO / RC-06 Blocked`, `v0.8.0-beta.5` engineering candidates, and `linux-port` progress) are maintained exclusively in **[docs/STATUS.md](docs/STATUS.md)**.
 
 **This repository reflects a prerelease preview (`v0.8.0-beta.4`) and should not be interpreted as an official final production release.**
 
@@ -476,7 +482,7 @@ Earlier Beta 4 verification reported 644 frontend tests across 47 test suites, 1
 MetaCognition Notebook is actively developing toward its first edition. Confirmed current limitations include:
 
 - **PDF Typography & Character Sets:** Lorebook PDF publication uses standard PDF Type 1 fonts (Times-Roman, Helvetica) encoded in Windows-1252 (`WinAnsiEncoding`). Characters outside this charset (such as CJK ideographs, Cyrillic, emojis, or specialized mathematical symbols) are replaced with visible `[?]` markers. Preflight analysis flags unsupported glyphs and requires explicit author confirmation. Embedding arbitrary TrueType / OpenType fonts is planned for future publication updates.
-- **Ephemeral vs. Persistent References:** Live Lore recognition is ephemeral text matching against active Lorebook entries. Persistent explicit entity references (where a prose mention is permanently linked to an entity ID across renames) are planned for Milestone E3.
+- **Automatic vs. Explicit Lore References:** Live Lore recognition (`E0–E2.5`) is ephemeral lexical matching against active Lorebook entries, while explicit writer-bound spans (`E3`, `metadata.echo_references`) are implemented in the working tree and detach rather than guess when surrounding text is edited ambiguously.
 - **Dense Graph Layout:** In densely connected Universes with many overlapping relationships, graph edges and labels may cross. Use the Focused Entity mode or category filters for optimal readability.
 - **Client-Side Lore Indexing Scale:** Live Lore recognition indexes entities client-side per active Universe. Settings with more than 5,000 distinct entities may experience minor initial index compilation latency.
 - **Permanent Universe Deletion:** Complete destructive deletion of a Universe is not yet available; archiving safely hides the Universe while preserving files on disk.
@@ -485,9 +491,9 @@ MetaCognition Notebook is actively developing toward its first edition. Confirme
 - **Notes Studio and Essay Studio:** These proposed studios are not yet implemented.
 - **Conversation Archive:** AI conversation archiving is planned for milestone v0.9.0.
 - **External Edits:** External file modifications made outside the application require explicit reload/reindex rather than automatic live three-way merging.
-- **Installed-App Acceptance:** Certain native desktop workflows (e.g., cross-restart persistence under specific Windows edge cases) are undergoing final acceptance in the standalone NSIS build.
+- **Installed-App Acceptance:** Packaged native desktop workflows (Windows NSIS `RC-06` acceptance and live Linux WebKitGTK / Windows WebView2 GUI verification) remain unverified and pending manual acceptance; see [docs/STATUS.md](docs/STATUS.md).
 
-For detailed architecture, data structures, and recovery behavior, consult the system design documentation and the [Portable Universe Format Specification](docs/PORTABLE_UNIVERSE_FORMAT_V1.md).
+For detailed architecture, data structures, and recovery behavior, consult [System Architecture](docs/ARCHITECTURE.md) and the [Portable Universe Format Specification](docs/reference/PORTABLE_UNIVERSE_FORMAT_V1.md).
 
 ---
 
@@ -495,9 +501,11 @@ For detailed architecture, data structures, and recovery behavior, consult the s
 
 Interested in how MetaCognition Notebook works?
 
-- **[System Design](SYSTEM_DESIGN.md)** — Canonical data model, Lorebook architecture, Echo Library engine, save coordination, and recovery.
-- **[Development Roadmap](docs/ROADMAP.md)** — Established milestones, phase breakdowns, and future expansions.
-- **[Documentation Index](docs/README.md)** — Technical reports, implementation notes, and verification records.
+- **[System Architecture](docs/ARCHITECTURE.md)** — Canonical data model, House-first contracts, Lorebook architecture, Echo Library engine, save coordination, and recovery.
+- **[Project Status & Verification](docs/STATUS.md)** — Single source of truth for current test counts, verification results, and release-gate status.
+- **[Development Roadmap](docs/ROADMAP.md)** — Established milestones, phase breakdowns, and candidate status.
+- **[Product Vision & Long-Term Expansions](docs/VISION.md)** — Long-term vision, future studio proposals, and prioritization criteria.
+- **[Documentation Index](docs/README.md)** — Complete index of current docs, reference specifications, and archived reports.
 
 ---
 
