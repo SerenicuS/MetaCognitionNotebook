@@ -21,6 +21,8 @@ fn deterministic_uuid(namespace: &str, name: &str) -> String {
     uuid::Uuid::from_bytes(bytes).to_string()
 }
 
+// All 9 borrowed inputs feed a single SHA-256 fingerprint; a wrapper struct would add boilerplate without clarity.
+#[allow(clippy::too_many_arguments)]
 fn compute_destination_fingerprint(
     target_house: &HouseRecord,
     registry: &HouseRegistry,

@@ -31,7 +31,7 @@ pub fn sanitize_track_title(raw_stem: &str) -> String {
             remainder = r;
         }
         let trimmed_leading = remainder
-            .trim_start_matches(|c: char| c == '-' || c == '.' || c == '_' || c == ' ');
+            .trim_start_matches(['-', '.', '_', ' ']);
         if !trimmed_leading.is_empty() {
             title = trimmed_leading;
         }

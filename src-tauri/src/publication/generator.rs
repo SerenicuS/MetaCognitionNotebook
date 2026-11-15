@@ -11,11 +11,9 @@ pub fn slugify(text: &str, seen: &mut BTreeMap<String, usize>) -> String {
                 slug.push(lc);
             }
             last_dash = false;
-        } else if c == '-' || c == '_' || c.is_whitespace() {
-            if !last_dash && !slug.is_empty() {
-                slug.push('-');
-                last_dash = true;
-            }
+        } else if (c == '-' || c == '_' || c.is_whitespace()) && !last_dash && !slug.is_empty() {
+            slug.push('-');
+            last_dash = true;
         }
     }
     while slug.ends_with('-') {
@@ -234,7 +232,7 @@ pub fn build_publication_document(
             .push(doc);
     }
     for list in docs_by_cat.values_mut() {
-        list.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+        list.sort_by_key(|a| a.title.to_lowercase());
     }
 
     let doc_title = request
@@ -668,7 +666,7 @@ pub fn build_publication_document(
                         && request
                             .selected_milestone_ids
                             .as_ref()
-                            .map_or(true, |ids| ids.contains(&n.id))
+                            .is_none_or(|ids| ids.contains(&n.id))
                 })
                 .map(|dn| {
                     let div_slug = slugify(&dn.title, &mut seen_slugs);
@@ -690,7 +688,7 @@ pub fn build_publication_document(
                         && request
                             .selected_milestone_ids
                             .as_ref()
-                            .map_or(true, |ids| ids.contains(&n.id))
+                            .is_none_or(|ids| ids.contains(&n.id))
                 })
                 .collect();
             branch_nodes.sort_by_key(|n| n.position);
@@ -898,7 +896,7 @@ pub fn render_markdown_from_document(
                         p.value
                     ));
                 }
-                md.push_str("\n");
+                md.push('\n');
             }
             if let Some(ref hierarchy) = entry.hierarchy {
                 md.push_str("* **Organizational Structure:**\n");
@@ -906,14 +904,14 @@ pub fn render_markdown_from_document(
             }
 
             if !entry.fields.is_empty() || entry.hierarchy.is_some() {
-                md.push_str("\n");
+                md.push('\n');
             }
 
             if let Some(ref prose) = entry.prose {
                 md.push_str(&format!("{}\n\n", prose));
             }
 
-            md.push_str("\n");
+            md.push('\n');
         }
     }
 
@@ -960,7 +958,7 @@ pub fn render_markdown_from_document(
                 md.push_str(&format!("  * {}\n", desc));
             }
         }
-        md.push_str("\n");
+        md.push('\n');
     }
 
     if let Some(ref timeline) = doc.timeline {
@@ -986,7 +984,7 @@ pub fn render_markdown_from_document(
                 ));
             }
             if !m.references.is_empty() {
-                md.push_str("\n");
+                md.push('\n');
             }
             if !m.changes.is_empty() {
                 md.push_str("#### State Evolutions\n\n");
@@ -998,7 +996,7 @@ pub fn render_markdown_from_document(
                         escape_link_text(&state_change_text(ch))
                     ));
                 }
-                md.push_str("\n");
+                md.push('\n');
             }
         }
     }
@@ -1056,7 +1054,7 @@ pub fn render_markdown_from_document(
                         ));
                     }
                 }
-                md.push_str("\n");
+                md.push('\n');
             }
         }
     }
@@ -1084,7 +1082,7 @@ pub fn render_markdown_from_document(
             for line in exc.excerpt_text.lines() {
                 md.push_str(&format!("> {}\n", line));
             }
-            md.push_str("\n");
+            md.push('\n');
         }
     }
 
@@ -2135,7 +2133,7 @@ fn chapter_reference_visible(
             && request
                 .selected_branch_ids
                 .as_ref()
-                .map_or(true, |ids| ids.contains(branch))
+                .is_none_or(|ids| ids.contains(branch))
             && plan
                 .branches
                 .iter()

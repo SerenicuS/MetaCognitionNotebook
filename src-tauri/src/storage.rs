@@ -1447,7 +1447,7 @@ impl StorageManager {
                     let mut end = (idx + q_lower.len() + 40).min(detail.content.len());
                     while !detail.content.is_char_boundary(start) { start -= 1; }
                     while !detail.content.is_char_boundary(end) { end -= 1; }
-                    let snippet = format!("...{}...", &detail.content[start..end].replace('\n', " "));
+                    let snippet = format!("...{}...", detail.content[start..end].replace('\n', " "));
 
                     results.push(SearchResult {
                         id: doc.id.clone(),

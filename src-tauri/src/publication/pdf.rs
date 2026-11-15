@@ -735,6 +735,12 @@ impl PdfGenerator {
     }
 }
 
+impl Default for PdfGenerator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 pub fn render_pdf_from_document(
     doc: &PublicationDocument,
     warnings: &mut Vec<PublicationWarning>,
