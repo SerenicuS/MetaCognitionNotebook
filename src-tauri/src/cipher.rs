@@ -150,7 +150,23 @@ impl SimpleRng {
     }
 }
 
-fn resolve_bundled_vocabulary_path() -> Option<std::path::PathBuf> {
+fn resolve_bundled_vocabulary_path(resource_dir: Option<&Path>) -> Option<std::path::PathBuf> {
+    if let Some(res_dir) = resource_dir {
+        let resource_candidates = [
+            res_dir.join("resources").join("dictionaries").join("random_words.txt"),
+            res_dir.join("resources").join("dictionary").join("random_words.txt"),
+            res_dir.join("_up_").join("resources").join("dictionaries").join("random_words.txt"),
+            res_dir.join("_up_").join("resources").join("dictionary").join("random_words.txt"),
+            res_dir.join("dictionaries").join("random_words.txt"),
+            res_dir.join("dictionary").join("random_words.txt"),
+        ];
+        for p in resource_candidates {
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+
     let candidates = [
         "resources/dictionaries/random_words.txt",
         "resources/dictionary/random_words.txt",
@@ -581,9 +597,16 @@ pub fn import_dictionary_impl(
 }
 
 pub fn list_vocabulary_pools_impl(state: &AppState) -> Result<Vec<VocabularyPoolInfo>, String> {
+    list_vocabulary_pools_with_resource_dir(state, None)
+}
+
+pub fn list_vocabulary_pools_with_resource_dir(
+    state: &AppState,
+    resource_dir: Option<&Path>,
+) -> Result<Vec<VocabularyPoolInfo>, String> {
     let mut pools = Vec::new();
 
-    if let Some(_bundled_path) = resolve_bundled_vocabulary_path() {
+    if let Some(_bundled_path) = resolve_bundled_vocabulary_path(resource_dir) {
         pools.push(VocabularyPoolInfo {
             id: "bundled-english".into(),
             name: "Bundled English (370k words)".into(),
@@ -637,13 +660,23 @@ pub fn get_vocabulary_sample_impl(
     count: usize,
     exclude_words: Vec<String>,
 ) -> Result<Vec<String>, String> {
+    get_vocabulary_sample_with_resource_dir(state, None, pool_id, count, exclude_words)
+}
+
+pub fn get_vocabulary_sample_with_resource_dir(
+    state: &AppState,
+    resource_dir: Option<&Path>,
+    pool_id: Option<String>,
+    count: usize,
+    exclude_words: Vec<String>,
+) -> Result<Vec<String>, String> {
     if count == 0 {
         return Ok(vec![]);
     }
 
     let target_pool = pool_id.as_deref().unwrap_or("bundled-english");
     let file_path = if target_pool == "bundled-english" {
-        resolve_bundled_vocabulary_path()
+        resolve_bundled_vocabulary_path(resource_dir)
             .ok_or_else(|| "Bundled vocabulary file not found.".to_string())?
     } else {
         let dir = vocabulary_dir(state.storage.get_root());
@@ -789,19 +822,31 @@ pub fn cipher_import_dictionary(
 
 #[tauri::command]
 pub fn cipher_list_vocabulary_pools(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Vec<VocabularyPoolInfo>, String> {
-    list_vocabulary_pools_impl(state.inner())
+    use tauri::Manager;
+    let resource_dir = app.path().resource_dir().ok();
+    list_vocabulary_pools_with_resource_dir(state.inner(), resource_dir.as_deref())
 }
 
 #[tauri::command]
 pub fn cipher_get_vocabulary_sample(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     pool_id: Option<String>,
     count: usize,
     exclude_words: Vec<String>,
 ) -> Result<Vec<String>, String> {
-    get_vocabulary_sample_impl(state.inner(), pool_id, count, exclude_words)
+    use tauri::Manager;
+    let resource_dir = app.path().resource_dir().ok();
+    get_vocabulary_sample_with_resource_dir(
+        state.inner(),
+        resource_dir.as_deref(),
+        pool_id,
+        count,
+        exclude_words,
+    )
 }
 
 #[tauri::command]
@@ -1143,6 +1188,49 @@ mod tests {
         assert_eq!(v2_key.algorithm_version.as_deref(), Some("2.0"));
         assert_eq!(v2_key.scope.as_deref(), Some("per_stanza"));
         assert_eq!(v2_key.stanzas.as_ref().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn test_resolve_bundled_vocabulary_path_from_resource_dir_and_fallbacks() {
+        let dir = tempfile::tempdir().unwrap();
+        let res_dir = dir.path().join("res");
+
+        // 1. Empty resource_dir falls back to CWD/exe-adjacent bundled file if present
+        let fallback = resolve_bundled_vocabulary_path(Some(&res_dir));
+        assert_eq!(fallback, resolve_bundled_vocabulary_path(None));
+
+        // 2. Explicit resource_dir/resources/dictionaries/random_words.txt takes precedence
+        let dict_dir = res_dir.join("resources").join("dictionaries");
+        fs::create_dir_all(&dict_dir).unwrap();
+        let explicit_file = dict_dir.join("random_words.txt");
+        fs::write(&explicit_file, "reswordone\nreswordtwo\n").unwrap();
+
+        let resolved = resolve_bundled_vocabulary_path(Some(&res_dir)).unwrap();
+        assert_eq!(resolved, explicit_file);
+
+        // 3. Sampling via resource_dir reads from the explicit resource directory
+        let (_lib_dir, state) = create_test_state();
+        let pools = list_vocabulary_pools_with_resource_dir(&state, Some(&res_dir)).unwrap();
+        assert!(pools.iter().any(|p| p.id == "bundled-english"));
+        let sample = get_vocabulary_sample_with_resource_dir(
+            &state,
+            Some(&res_dir),
+            Some("bundled-english".into()),
+            2,
+            vec![],
+        )
+        .unwrap();
+        assert_eq!(sample.len(), 2);
+        assert!(sample.contains(&"reswordone".to_string()));
+        assert!(sample.contains(&"reswordtwo".to_string()));
+
+        // 4. Also supports Tauri's _up_/resources/dictionaries layout
+        let up_res_dir = dir.path().join("res_up");
+        let up_dict_dir = up_res_dir.join("_up_").join("resources").join("dictionaries");
+        fs::create_dir_all(&up_dict_dir).unwrap();
+        let up_file = up_dict_dir.join("random_words.txt");
+        fs::write(&up_file, "upword\n").unwrap();
+        assert_eq!(resolve_bundled_vocabulary_path(Some(&up_res_dir)).unwrap(), up_file);
     }
 }
 
