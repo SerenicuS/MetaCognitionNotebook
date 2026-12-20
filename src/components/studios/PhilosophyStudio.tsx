@@ -458,9 +458,6 @@ export const PhilosophyStudio: React.FC<PhilosophyStudioProps> = ({ document, on
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <p className="w-full text-xs text-muted-foreground">
-                        {CLASSIFICATIONS[p.classification].description}
-                      </p>
                     </div>
                   )}
                   <WritingArea

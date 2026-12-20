@@ -13,11 +13,11 @@ import {
   FolderOpen,
   RefreshCw,
   ChevronDown,
-  ChevronUp,
   X,
   AlertCircle,
   Radio,
 } from 'lucide-react';
+import { cn } from '@/utils/cn';
 import type { AudioTrack, AtmosphereRepeatMode } from '../../types';
 import { api } from '../../services/api';
 import {
@@ -31,7 +31,11 @@ import {
   getAudioMimeType,
 } from '../../utils/atmosphere';
 
-export const WritingAtmospherePlayer: React.FC = () => {
+export interface WritingAtmospherePlayerProps {
+  isCollapsed?: boolean;
+}
+
+export const WritingAtmospherePlayer: React.FC<WritingAtmospherePlayerProps> = ({ isCollapsed = false }) => {
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
@@ -51,6 +55,29 @@ export const WritingAtmospherePlayer: React.FC = () => {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentBlobUrlRef = useRef<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // Close expanded popover on Escape or outside click
+  useEffect(() => {
+    if (!isExpanded) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setIsExpanded(false);
+      }
+    };
+    const handlePointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsExpanded(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [isExpanded]);
 
   // Sync volume state with HTML5 audio
   useEffect(() => {
@@ -274,7 +301,7 @@ export const WritingAtmospherePlayer: React.FC = () => {
   };
 
   return (
-    <>
+    <div ref={containerRef} className="relative" role="region" aria-label="Writing Atmosphere Player">
       {/* Hidden Native Audio Element */}
       <audio
         ref={audioRef}
@@ -295,10 +322,10 @@ export const WritingAtmospherePlayer: React.FC = () => {
         }}
       />
 
-      {/* Expanded Player Overlay Modal/Card */}
+      {/* Expanded Player Popover anchored next to sidebar footer */}
       {isExpanded && (
         <div
-          className="fixed bottom-16 right-5 w-84 sm:w-96 bg-card/95 border border-border shadow-2xl rounded-2xl z-50 overflow-hidden flex flex-col backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200"
+          className="absolute bottom-0 left-full ml-2 w-80 sm:w-96 bg-card border border-border shadow-2xl rounded-2xl z-50 overflow-hidden flex flex-col animate-in fade-in slide-in-from-left-2 duration-150"
           role="region"
           aria-label="Writing Atmosphere expanded player"
         >
@@ -543,72 +570,57 @@ export const WritingAtmospherePlayer: React.FC = () => {
         </div>
       )}
 
-      {/* Persistent Docked Bottom-Right Trigger Pill */}
-      <div
-        className="fixed bottom-4 right-5 z-40 flex items-center"
-        role="region"
-        aria-label="Writing Atmosphere Player"
-      >
-        <div className="flex items-center gap-2 bg-card/90 backdrop-blur-md border border-border shadow-lg rounded-full px-3 py-1.5 text-xs text-foreground transition-all hover:bg-card">
-          <button
-            type="button"
-            onClick={() => setIsExpanded(prev => !prev)}
-            className="flex items-center gap-2 hover:opacity-80 transition-opacity"
-            title="Toggle Writing Atmosphere Player"
-            aria-label="Toggle Writing Atmosphere Player"
+      {/* Sidebar Footer Trigger Row */}
+      <div className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[13.5px] font-medium text-muted-foreground hover:bg-accent/40 transition-colors">
+        <button
+          type="button"
+          onClick={() => setIsExpanded(prev => !prev)}
+          className={cn(
+            'flex items-center gap-2.5 flex-1 min-w-0 hover:text-foreground transition-colors',
+            isCollapsed ? 'justify-center px-0' : 'px-1.5 text-left'
+          )}
+          title="Toggle Writing Atmosphere Player"
+          aria-label="Toggle Writing Atmosphere Player"
+          aria-expanded={isExpanded}
+        >
+          <span
+            className={cn(
+              'shrink-0 flex items-center justify-center rounded-full',
+              isPlaying ? 'text-primary animate-pulse' : 'text-muted-foreground'
+            )}
           >
-            <div
-              className={`p-1 rounded-full ${
-                isPlaying ? 'bg-primary/20 text-primary animate-pulse' : 'text-muted-foreground'
-              }`}
-            >
-              <Headphones className="w-3.5 h-3.5" />
-            </div>
-            <span className="font-serif font-medium truncate max-w-[140px] sm:max-w-[180px] text-foreground">
+            <Headphones className="w-4 h-4" />
+          </span>
+          {!isCollapsed && (
+            <span className="flex-1 truncate text-foreground/90">
               {currentTrack ? currentTrack.title : 'Atmosphere'}
             </span>
-          </button>
+          )}
+        </button>
 
-          <div className="h-3 w-px bg-border/60 mx-0.5" />
-
-          {/* Quick Play/Pause */}
-          <button
-            type="button"
-            onClick={() => void togglePlayPause()}
-            className="p-1 text-foreground hover:text-primary rounded-full transition-colors"
-            title={isPlaying ? 'Pause' : 'Play'}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-          >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          </button>
-
-          {/* Quick Next */}
-          <button
-            type="button"
-            onClick={() => void handleNextTrack(false)}
-            className="p-1 text-muted-foreground hover:text-foreground rounded-full transition-colors"
-            title="Next Track"
-            aria-label="Next Track"
-          >
-            <SkipForward className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Expand/Collapse Chevron */}
-          <button
-            type="button"
-            onClick={() => setIsExpanded(prev => !prev)}
-            className="p-1 text-muted-foreground hover:text-foreground rounded-full transition-colors"
-            title={isExpanded ? 'Collapse' : 'Expand Atmosphere'}
-            aria-label={isExpanded ? 'Collapse' : 'Expand Atmosphere'}
-          >
-            {isExpanded ? (
-              <ChevronDown className="w-3.5 h-3.5" />
-            ) : (
-              <ChevronUp className="w-3.5 h-3.5" />
-            )}
-          </button>
-        </div>
+        {!isCollapsed && (
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void togglePlayPause()}
+              className="p-1 text-muted-foreground hover:text-primary rounded transition-colors"
+              title={isPlaying ? 'Pause' : 'Play'}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleNextTrack(false)}
+              className="p-1 text-muted-foreground hover:text-foreground rounded transition-colors"
+              title="Next Track"
+              aria-label="Next Track"
+            >
+              <SkipForward className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Plus, Clock, Tag as TagIcon, Sparkles } from 'lucide-react';
+import { BookOpen, Plus, Clock, Tag as TagIcon } from 'lucide-react';
 import type { DocumentMetadata, DocumentType } from '@/types';
 import { StudioIcon } from '@/components/common/BrandIcon';
 
@@ -19,29 +19,25 @@ export const ManuscriptLibraryView: React.FC<ManuscriptLibraryViewProps> = ({
       {/* Top Banner & Header */}
       <div className="border-b border-border/60 bg-card/40 p-6 sm:p-8 shrink-0">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent text-gold-rich border border-gold-rich/30 text-xs font-medium">
-              <Sparkles className="w-3 h-3 text-gold-rich" />
-              <span>Cross-Studio Workspace</span>
-            </div>
+          <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground tracking-tight flex items-center gap-3">
               <StudioIcon type="manuscript" className="w-9 h-9 rounded-lg shrink-0" isActive={true} />
               Manuscript Tools & Assembler
             </h1>
-            <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
-              Organize your writings from Poetry Studio, Philosophy Studio, and Lorebook Studio into complete
-              manuscripts, chapbooks, and anthologies. Structure hierarchies, preview continuous reading, and export to
-              Markdown or printable PDF without altering source documents.
+            <p className="text-sm text-muted-foreground max-w-2xl">
+              Assemble poems, essays, and lore into exportable manuscripts without altering source documents.
             </p>
           </div>
 
-          <button
-            onClick={onCreateManuscript}
-            className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-lg shadow-primary/20 transition-all flex items-center gap-2 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Manuscript</span>
-          </button>
+          {documents.length > 0 && (
+            <button
+              onClick={onCreateManuscript}
+              className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-lg shadow-primary/20 transition-all flex items-center gap-2 shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Manuscript</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -58,9 +54,8 @@ export const ManuscriptLibraryView: React.FC<ManuscriptLibraryViewProps> = ({
             <BookOpen className="w-12 h-12 text-gold-rich/40 mx-auto" />
             <div className="space-y-1">
               <h3 className="text-lg font-serif font-semibold text-foreground">No manuscripts assembled yet</h3>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
-                Create your first manuscript to begin gathering poems, philosophical reflections, and lore entries into
-                a unified reading collection.
+              <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                Start a manuscript to gather writings into a single reading collection.
               </p>
             </div>
             <button

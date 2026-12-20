@@ -1,15 +1,11 @@
 import { LorebookScopeSelector } from '@/components/studios/lorebook/LorebookScopeSelector';
 import { ALL_UNIVERSES, attributionLabel, classifyLoreDocument, houseUniverses, scopedSidebarDocuments, type LorebookScope } from '@/utils/lorebookNavigation';
-import { useHelp } from '@/components/common/HelpCenter';
-import { guideForStudio } from '@/help/content';
 import type { Plan, Thought } from '@/utils/thought';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useId } from 'react';
 import {
   Search,
   Settings,
   Plus,
-  Trash2,
-  Edit2,
   ChevronLeft,
   ChevronRight,
   Layers,
@@ -17,16 +13,17 @@ import {
   Clock,
   Tag,
   FolderOpen,
-  FolderInput,
   AlertCircle,
   Star,
   Globe,
   Save,
+  X,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
-import { DocumentOrganization } from '@/components/common/DocumentOrganization';
 import { TagManager } from '@/components/common/TagManager';
 import { api } from '@/services/api';
-import { selectLibrary, workshop, type LibraryView, type LibrarySort, type OrganizationPatch } from '@/utils/organization';
+import { normalizeTags, selectLibrary, workshop, type LibraryView, type LibrarySort, type OrganizationPatch } from '@/utils/organization';
 import type { SearchResult } from '@/types';
 import { DocumentMetadata, DocumentType, DocumentDetail, LibraryInfo, SaveStatus } from '@/types';
 import { PoetryStudio } from '@/components/studios/PoetryStudio';
@@ -34,6 +31,7 @@ import { PhilosophyStudio } from '@/components/studios/PhilosophyStudio';
 import { LorebookStudio } from '@/components/studios/LorebookStudio';
 import { ManuscriptAssembler } from '@/components/manuscript/ManuscriptAssembler';
 import { ManuscriptLibraryView } from '@/components/manuscript/ManuscriptLibraryView';
+import { WritingAtmospherePlayer } from '@/components/atmosphere/WritingAtmospherePlayer';
 import { BookOpen } from 'lucide-react';
 import { BrandSquareIcon, StudioIcon } from '@/components/common/BrandIcon';
 import { cn } from '@/utils/cn';
@@ -140,7 +138,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   onMoveDocument,
   onMoveUniverse,
 }) => {
-  const { openHelp } = useHelp();
   const [isPrimaryCollapsed, setIsPrimaryCollapsed] = useState(false);
   const isCreationAvailable = useMemo(() => {
     if (!activeHouse) return true;
@@ -186,13 +183,39 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   // Editable document title in header
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState('');
+  const [tagsPopoverOpen, setTagsPopoverOpen] = useState(false);
+  const [tagDraft, setTagDraft] = useState('');
+  const tagsPopoverRef = useRef<HTMLDivElement>(null);
+  const tagSuggestionsId = useId();
 
   useEffect(() => {
     if (activeDocument) {
       setTitleValue(activeDocument.metadata.title);
       setEditingTitle(false);
+      setTagsPopoverOpen(false);
+      setTagDraft('');
     }
   }, [activeDocument?.metadata.id]);
+
+  useEffect(() => {
+    if (!tagsPopoverOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (tagsPopoverRef.current && !tagsPopoverRef.current.contains(e.target as Node)) {
+        setTagsPopoverOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setTagsPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [tagsPopoverOpen]);
 
   const handleTitleBlur = async () => {
     setEditingTitle(false);
@@ -263,8 +286,29 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             isCollapsed={isPrimaryCollapsed}
           />
 
+          {/* Global Search Trigger (Top of Sidebar) */}
+          <div className="px-3 pt-3">
+            <button
+              onClick={onOpenSearch}
+              className={cn(
+                'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border border-border/60 bg-background/50 text-[13px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 hover:border-border transition-colors',
+                isPrimaryCollapsed && 'justify-center px-0'
+              )}
+              title="Search (Ctrl + F / K)"
+              aria-label="Search library (Ctrl + F / K)"
+            >
+              <Search className="w-4 h-4 shrink-0" />
+              {!isPrimaryCollapsed && (
+                <>
+                  <span className="flex-1 text-left">Search</span>
+                  <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10.5px] text-muted-foreground font-mono">Ctrl K</kbd>
+                </>
+              )}
+            </button>
+          </div>
+
           {/* Quick Create Button */}
-          <div className="p-3">
+          <div className="p-3 pt-2">
             <button
               onClick={() => {
                 if (!isCreationAvailable) return;
@@ -394,8 +438,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                 <StudioIcon type="lorebook" className="w-9 h-9 rounded-lg shrink-0" isActive={selectedCategory === 'lorebook'} />
                 {!isPrimaryCollapsed && (
                   <>
-                    <span className="flex-1 text-left truncate font-serif font-semibold tracking-wide">Lorebook Studio</span>
-                    <span className="text-xs font-mono text-muted-foreground/70">{studioCounts.lorebook} · House</span>
+                    <span className="flex-1 text-left font-serif font-semibold tracking-wide whitespace-nowrap">Lorebook Studio</span>
+                    <span className="text-xs font-mono text-muted-foreground/70">{studioCounts.lorebook}</span>
                   </>
                 )}
               </button>
@@ -405,9 +449,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             {isManuscriptEnabled(activeHouse) && (
               <div className="pt-3 mt-3 border-t border-border/70 space-y-1">
                 {!isPrimaryCollapsed && (
-                  <div className="pb-1 px-3.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 flex items-center justify-between">
-                    <span>House Tools</span>
-                    <span className="text-[10px] lowercase font-normal px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground border border-border/40">optional</span>
+                  <div className="pb-1 px-3.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                    House Tools
                   </div>
                 )}
                 <button
@@ -440,26 +483,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           </nav>
         </div>
 
-        {/* Bottom Actions: Search & Settings */}
-        <div className="p-2.5 border-t border-border/60 space-y-1.5">
-          <button aria-label="Help & Guide" title="Help & Guide (F1)" className="help-button w-full flex items-center gap-3 !justify-start" onClick={()=>openHelp('start')}><span aria-hidden="true">?</span>{!isPrimaryCollapsed&&<span>Help &amp; Guide</span>}</button>
-          <button
-            onClick={onOpenSearch}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors"
-            title="Search (Ctrl + F / K)"
-          >
-            <Search className="w-4 h-4 shrink-0" />
-            {!isPrimaryCollapsed && (
-              <>
-                <span className="flex-1 text-left">Search</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-muted text-[11px] text-muted-foreground font-mono">Ctrl F / K</kbd>
-              </>
-            )}
-          </button>
-
+        {/* Bottom Actions: Atmosphere & Settings */}
+        <div className="p-2.5 border-t border-border/60 space-y-1">
+          <WritingAtmospherePlayer isCollapsed={isPrimaryCollapsed} />
           <button
             onClick={onOpenSettings}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors"
+            className="w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-[13.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 transition-colors"
             title="Workspace Settings"
           >
             <Settings className="w-4 h-4 shrink-0" />
@@ -472,9 +501,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       {/* REGION B: SECONDARY NAVIGATION PANEL */}
       {/* ======================================================== */}
       <aside aria-label={selectedCategory === 'lorebook' ? 'Lorebook entries' : 'Document library'}
+        aria-hidden={isSecondaryCollapsed}
         className={cn(
-          'relative flex flex-col border-r border-border/60 bg-card/30 transition-all duration-200 select-none shrink-0 z-10',
-          isSecondaryCollapsed ? 'w-0 overflow-hidden' : 'w-80'
+          'relative flex flex-col bg-card/30 transition-[width] duration-200 ease-in-out select-none shrink-0 z-10',
+          isSecondaryCollapsed ? 'w-0 border-r-0 overflow-hidden pointer-events-none' : 'w-80 border-r border-border/60'
         )}
       >
         {/* Panel Header */}
@@ -498,42 +528,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   : 'Lorebook Entries'}
               </span>
             </div>
-            <button
-              onClick={() => {
-                if (!isCreationAvailable) return;
-                if (selectedCategory === 'manuscript') {
-                  if (onOpenCreateManuscriptModal) onOpenCreateManuscriptModal();
-                } else if (selectedCategory === 'lorebook') {
-                  if (isStudioEnabled(activeHouse, 'lorebook')) {
-                    onOpenCreateModal('lorebook', {
-                      universeId: lorebookScope.kind === 'universe' ? lorebookScope.universeId : undefined,
-                      action: 'add_to_universe',
-                    });
-                  }
-                } else {
-                  const targetStudio = (selectedCategory !== 'all' && isStudioEnabled(activeHouse, selectedCategory))
-                    ? selectedCategory
-                    : (permittedStudios[0] || 'poetry');
-                  onOpenCreateModal(targetStudio);
-                }
-              }}
-              disabled={!isCreationAvailable}
-              className={cn(
-                "p-1.5 rounded transition-colors shrink-0",
-                isCreationAvailable
-                  ? "text-primary hover:text-gold-hover hover:bg-muted/40"
-                  : "text-muted-foreground/30 cursor-not-allowed"
-              )}
-              title={
-                !isCreationAvailable
-                  ? "No creation actions available in this House"
-                  : selectedCategory === 'manuscript'
-                  ? "Create Manuscript"
-                  : "Create in category"
-              }
-            >
-              <Plus className="w-4.5 h-4.5" />
-            </button>
           </div>
 
           {selectedCategory === 'lorebook' && (
@@ -547,7 +541,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             </button>
           )}
 
-          {selectedCategory === 'manuscript' && (
+          {selectedCategory === 'manuscript' && activeDocument && (
             <button
               onClick={() => onSelectDocument('')}
               className="mb-2.5 w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
@@ -610,29 +604,27 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               <p className="text-xs text-muted-foreground mt-1">
                 {searching ? 'Searching your writing…' : view === 'recent' ? 'Documents appear here when you open them.' : view === 'favorites' ? 'Star a document to keep it close.' : filterQuery || selectedTags.length ? 'Try clearing filters or choosing fewer tags.' : 'Create your first piece to begin writing'}
               </p>
-              <button
-                onClick={() => {
-                  if (!isCreationAvailable) return;
-                  if (selectedCategory === 'manuscript') {
-                    if (onOpenCreateManuscriptModal) onOpenCreateManuscriptModal();
-                  } else {
+              {selectedCategory !== 'manuscript' && (
+                <button
+                  onClick={() => {
+                    if (!isCreationAvailable) return;
                     const targetStudio = (selectedCategory !== 'all' && isStudioEnabled(activeHouse, selectedCategory))
                       ? selectedCategory
                       : (permittedStudios[0] || 'poetry');
                     onOpenCreateModal(targetStudio);
-                  }
-                }}
-                disabled={!isCreationAvailable}
-                className={cn(
-                  "mt-3 text-xs font-medium inline-flex items-center gap-1",
-                  isCreationAvailable
-                    ? "text-primary hover:underline"
-                    : "text-muted-foreground/40 cursor-not-allowed"
-                )}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                {selectedCategory === 'manuscript' ? 'Create manuscript' : 'Create now'}
-              </button>
+                  }}
+                  disabled={!isCreationAvailable}
+                  className={cn(
+                    "mt-3 text-xs font-medium inline-flex items-center gap-1",
+                    isCreationAvailable
+                      ? "text-primary hover:underline"
+                      : "text-muted-foreground/40 cursor-not-allowed"
+                  )}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Create now
+                </button>
+              )}
             </div>
           ) : (
             filteredDocs.map(doc => {
@@ -658,53 +650,39 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     />
                   </div>
 
-                  <div className="flex-1 min-w-0 pr-6">
+                  <div className={cn('flex-1 min-w-0', workshop(doc).favorite && 'pr-5')}>
                     <button onClick={event => { event.stopPropagation(); onSelectDocument(doc.id); }} className="block text-left w-full text-[14.5px] font-medium truncate leading-tight font-serif tracking-wide text-foreground focus-visible:outline-primary">{doc.title}</button>
-                    {selectedCategory === 'lorebook' && <p className="text-[10px] mt-1 break-words text-muted-foreground" title={classifyLoreDocument(doc, plan || null, activeHouse?.id || 'house-default', houses).reason}>{attributionLabel(classifyLoreDocument(doc, plan || null, activeHouse?.id || 'house-default', houses), houseUniverses(plan || null, activeHouse?.id || 'house-default', houses))}</p>}
-                    <div className="flex items-center gap-2 mt-1.5 text-xs text-muted-foreground">
-                      <span className="uppercase text-[10.5px] font-mono tracking-wider text-muted-foreground/80">{doc.doc_type}</span>
-                      <span>•</span>
-                      <span title={view === 'recent' ? 'Last opened' : 'Last modified'}>{new Date(view === 'recent' ? workshop(doc).last_opened_at! : doc.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                    {selectedCategory === 'lorebook' && (() => {
+                      const attr = classifyLoreDocument(doc, plan || null, activeHouse?.id || 'house-default', houses);
+                      return (
+                        <p className="text-[10px] mt-1 break-words text-muted-foreground" title={attr.reason}>
+                          {attr.kind === 'assigned'
+                            ? attributionLabel(attr, houseUniverses(plan || null, activeHouse?.id || 'house-default', houses))
+                            : 'Unassigned'}
+                        </p>
+                      );
+                    })()}
+                    <div className="flex items-center gap-1.5 mt-1.5 text-xs text-muted-foreground min-w-0">
+                      <span className="uppercase text-[10.5px] font-mono tracking-wider text-muted-foreground/80 shrink-0">{doc.doc_type}</span>
+                      <span className="shrink-0">•</span>
+                      <span className="whitespace-nowrap shrink-0" title={view === 'recent' ? 'Last opened' : 'Last modified'}>{new Date(view === 'recent' ? workshop(doc).last_opened_at! : doc.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                       {doc.tags.length > 0 && (
                         <>
-                          <span>•</span>
-                          <span title={doc.tags.join(', ')} className="truncate max-w-[120px]">#{doc.tags[0]}{doc.tags.length > 1 ? ` +${doc.tags.length - 1}` : ''}</span>
+                          <span className="shrink-0">•</span>
+                          <span title={doc.tags.join(', ')} className="truncate min-w-0">#{doc.tags[0]}{doc.tags.length > 1 ? ` +${doc.tags.length - 1}` : ''}</span>
                         </>
                       )}
                     </div>
                   </div>
 
-                  <button disabled={organizationBusy} aria-label={`${workshop(doc).favorite ? 'Unstar' : 'Star'} ${doc.title}`} aria-pressed={workshop(doc).favorite}
-                    onClick={event => { event.stopPropagation(); void onUpdateOrganization(doc.id, { favorite: !workshop(doc).favorite }); }}
-                    className="absolute right-2 bottom-2 p-1.5 rounded text-primary hover:bg-primary/10 disabled:opacity-40">
-                    <Star className="w-3.5 h-3.5" fill={workshop(doc).favorite ? 'currentColor' : 'none'} />
-                  </button>
-                  {/* Delete Action on Hover */}
-                  <button
-                    onClick={e => {
-                      e.stopPropagation();
-                      if (doc.doc_type === 'lorebook' || window.confirm(`Archive "${doc.title}" to Backups?`)) {
-                        onDeleteDocument(doc.id);
-                      }
-                    }}
-                    className="absolute right-2 top-2 p-1.5 rounded text-muted-foreground/60 hover:text-rose-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-                    title="Delete document"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                  {/* Move Document to House */}
-                  {onMoveDocument && (
-                    <button
-                      type="button"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onMoveDocument(doc);
-                      }}
-                      className="absolute right-8 top-2 p-1.5 rounded text-muted-foreground/60 hover:text-primary opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-                      title="Move document to another House"
+                  {workshop(doc).favorite && (
+                    <span
+                      className="absolute right-3 top-3.5 text-primary pointer-events-none"
+                      aria-hidden="true"
+                      title="Favorited"
                     >
-                      <FolderInput className="w-3.5 h-3.5" />
-                    </button>
+                      <Star className="w-3.5 h-3.5" fill="currentColor" />
+                    </span>
                   )}
                 </div>
               );
@@ -719,27 +697,30 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden bg-background">
         {activeDocument ? (
           <>
-            {/* Top Workspace Header */}
-            <div className="flex flex-wrap gap-2 items-center justify-between px-4 lg:px-7 py-3 border-b border-border/80 bg-card/20 shrink-0">
-              <div className="flex items-center gap-3.5 flex-1 min-w-[12rem]">
+            {/* Top Workspace Header (Single Consolidated Bar) */}
+            <div className="flex flex-wrap gap-2 items-center justify-between px-4 lg:px-6 py-2 border-b border-border/80 bg-card/20 shrink-0">
+              <div className="flex items-center gap-2 flex-1 min-w-[12rem]">
                 {/* Secondary Sidebar Toggle */}
                 <button
+                  type="button"
                   onClick={() => setIsSecondaryCollapsed(!isSecondaryCollapsed)}
-                  className="text-muted-foreground hover:text-foreground p-1.5 rounded hover:bg-muted/40 transition-colors"
-                  title="Toggle Document Navigator"
+                  aria-expanded={!isSecondaryCollapsed}
+                  aria-label={isSecondaryCollapsed ? 'Show document list' : 'Hide document list'}
+                  className="text-muted-foreground hover:text-foreground p-1.5 rounded-lg hover:bg-muted/40 transition-colors shrink-0"
+                  title={isSecondaryCollapsed ? 'Show document list' : 'Hide document list'}
                 >
-                  <Layers className="w-4.5 h-4.5" />
+                  {isSecondaryCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
                 </button>
 
                 {/* Document Type Badge */}
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-primary/30 bg-accent/70 text-gold-rich shrink-0 shadow-sm">
-                  <StudioIcon type={activeDocument.metadata.doc_type} className="w-6 h-6 rounded-md shrink-0" isActive={true} />
-                  <span className="text-[13px] font-serif uppercase tracking-wider font-semibold text-gold-rich">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-primary/30 bg-accent/70 text-gold-rich shrink-0 shadow-sm">
+                  <StudioIcon type={activeDocument.metadata.doc_type} className="w-5 h-5 rounded shrink-0" isActive={true} />
+                  <span className="text-[12px] font-serif uppercase tracking-wider font-semibold text-gold-rich">
                     {activeDocument.metadata.doc_type}
                   </span>
                 </div>
 
-                {/* Inline Editable Document Title */}
+                {/* Document Title (read-only bar; editable when Rename is triggered) */}
                 {editingTitle ? (
                   <input
                     type="text"
@@ -749,38 +730,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     onBlur={handleTitleBlur}
                     onKeyDown={handleTitleKeyDown}
                     aria-label="Active document title"
-                    className="text-lg font-serif font-semibold text-foreground bg-muted/60 px-2.5 py-1 rounded-md border border-primary focus:outline-none focus:ring-2 focus:ring-primary/40 flex-1 max-w-md transition-all shadow-sm"
+                    className="text-base font-serif font-semibold text-foreground bg-muted/60 px-2.5 py-1 rounded-md border border-primary focus:outline-none focus:ring-2 focus:ring-primary/40 flex-1 max-w-md transition-all shadow-sm"
                   />
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setEditingTitle(true)}
-                    aria-label="Click to rename document"
-                    className="group/title min-w-0 flex items-center gap-2 cursor-pointer py-1 px-2 rounded-md hover:bg-muted/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 text-left"
-                    title="Click to rename document"
-                  >
-                    <span className="text-lg font-serif font-semibold text-foreground truncate max-w-md tracking-wide">
-                      {activeDocument.metadata.title}
-                    </span>
-                    <Edit2 className="w-4 h-4 text-muted-foreground opacity-40 group-hover/title:opacity-100 group-hover/title:text-primary transition-all" />
-                  </button>
+                  <h1 className="text-base font-serif font-semibold text-foreground truncate max-w-md tracking-wide">
+                    {activeDocument.metadata.title}
+                  </h1>
                 )}
               </div>
 
-              {onMoveDocument && activeDocument && (
-                <button
-                  type="button"
-                  onClick={() => onMoveDocument(activeDocument)}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border/80 hover:bg-muted/40 text-muted-foreground hover:text-foreground text-xs transition-colors shrink-0"
-                  title="Move document to another House"
-                >
-                  <FolderInput className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Move House</span>
-                </button>
-              )}
-              <button className="help-button shrink-0" onClick={()=>openHelp(guideForStudio(activeDocument.metadata.doc_type))}>Studio guide</button>
-              {/* Save Button & Status Indicator */}
-              <div className="flex items-center gap-2.5">
+              {/* Right Cluster: Save + Status */}
+              <div className="flex items-center gap-2 shrink-0">
                 {onManualSave && activeDocument && (
                   <button
                     type="button"
@@ -807,39 +767,39 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   className="flex items-center gap-1.5 text-xs select-none"
                 >
                   {saveStatus === 'saved' && (
-                    <div className="flex items-center gap-1.5 text-emerald-500 dark:text-emerald-400" title="All changes saved to disk">
-                      <Check className="w-4 h-4" />
+                    <div className="flex items-center gap-1 text-emerald-500 dark:text-emerald-400" title="All changes saved to disk">
+                      <Check className="w-3.5 h-3.5" />
                       <span className="text-xs font-medium">Saved</span>
                     </div>
                   )}
                   {saveStatus === 'saving' && (
-                    <div className="flex items-center gap-1.5 text-sky-500 dark:text-sky-400" title="Saving changes...">
-                      <Clock className="w-4 h-4 animate-spin" />
+                    <div className="flex items-center gap-1 text-sky-500 dark:text-sky-400" title="Saving changes...">
+                      <Clock className="w-3.5 h-3.5 animate-spin" />
                       <span className="text-xs font-medium">Saving...</span>
                     </div>
                   )}
                   {saveStatus === 'unsaved' && (
-                    <div className="flex items-center gap-1.5 text-amber-500 dark:text-amber-400" title="Unsaved changes in memory. Press Ctrl+S or click Save to persist.">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-                      <span className="text-xs font-medium font-semibold">Unsaved Changes</span>
+                    <div className="flex items-center gap-1 text-amber-500 dark:text-amber-400" title="Unsaved changes in memory. Press Ctrl+S or click Save to persist.">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                      <span className="text-xs font-semibold">Unsaved</span>
                     </div>
                   )}
                   {saveStatus === 'editing' && (
-                    <div className="flex items-center gap-1.5 text-primary dark:text-primary" title={saveMode === 'manual' ? 'Unsaved changes in memory' : 'Unsaved changes (saving automatically)'}>
-                      <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse inline-block" />
-                      <span className="text-xs font-medium">{saveMode === 'manual' ? 'Unsaved Changes' : 'Editing'}</span>
+                    <div className="flex items-center gap-1 text-primary dark:text-primary" title={saveMode === 'manual' ? 'Unsaved changes in memory' : 'Unsaved changes (saving automatically)'}>
+                      <span className="w-2 h-2 rounded-full bg-primary animate-pulse inline-block" />
+                      <span className="text-xs font-medium">{saveMode === 'manual' ? 'Unsaved' : 'Editing'}</span>
                     </div>
                   )}
                   {saveStatus === 'error' && (
-                    <div className="flex items-center gap-1.5 text-rose-500 dark:text-rose-400">
-                      <AlertCircle className="w-4 h-4" />
+                    <div className="flex items-center gap-1 text-rose-500 dark:text-rose-400">
+                      <AlertCircle className="w-3.5 h-3.5" />
                       <span className="text-xs font-medium">Save Error</span>
-                      {organizationBusy && <button onClick={onCancelOrganization} title="Cancel queued organization changes. Completed changes stay; writing is retained." className="text-[11px] underline ml-1">Cancel organization update</button>}
+                      {organizationBusy && <button onClick={onCancelOrganization} title="Cancel queued organization changes. Completed changes stay; writing is retained." className="text-[11px] underline ml-1">Cancel</button>}
                       {onRetrySave && (
                         <button
                           type="button"
                           onClick={() => onRetrySave()}
-                          className="text-[11px] underline font-semibold hover:text-rose-600 dark:hover:text-rose-300 ml-1 px-1.5 py-0.5 rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500"
+                          className="text-[11px] underline font-semibold hover:text-rose-600 dark:hover:text-rose-300 ml-1 px-1 py-0.5 rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-rose-500"
                           title="Retry saving document (Ctrl+S)"
                         >
                           Retry
@@ -851,8 +811,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               </div>
             </div>
 
-            {activeDocument.metadata.doc_type === 'lorebook' && <p role="status" className="px-4 py-2 text-xs border-b border-border break-words">Open entry: {attributionLabel(classifyLoreDocument(activeDocument.metadata, plan || null, activeHouse?.id || 'house-default', houses), houseUniverses(plan || null, activeHouse?.id || 'house-default', houses))}. Browsing changes do not move or close this entry.</p>}
-            <DocumentOrganization key={activeDocument.metadata.id} document={activeDocument.metadata} tags={allTags} busy={organizationBusy} onUpdate={onUpdateOrganization} />
             {/* Specialized Studio Body / Document Loading State */}
             {isLoadingDoc ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-muted-foreground animate-in fade-in duration-150">
@@ -866,6 +824,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     document={activeDocument}
                     onSave={onSaveDocument}
                     saveStatus={saveStatus}
+                    isFavorite={workshop(activeDocument.metadata).favorite}
+                    tagCount={activeDocument.metadata.tags.length}
+                    onToggleFavorite={() => void onUpdateOrganization(activeDocument.metadata.id, { favorite: !workshop(activeDocument.metadata).favorite })}
+                    onManageTags={() => setTagsPopoverOpen(true)}
+                    onRenameDocument={() => setEditingTitle(true)}
+                    onMoveDocument={onMoveDocument ? () => onMoveDocument(activeDocument) : undefined}
+                    onDeleteDocument={() => {
+                      if (window.confirm(`Archive "${activeDocument.metadata.title}" to Backups?`)) {
+                        void onDeleteDocument(activeDocument.metadata.id);
+                      }
+                    }}
                     onCreateNewPoem={
                       onCreateDocument
                         ? async (title, content, meta, tags) => {
@@ -1028,6 +997,77 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           </div>
         )}
       </main>
+      {tagsPopoverOpen && activeDocument && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div ref={tagsPopoverRef} className="w-full max-w-sm rounded-xl border border-border bg-card shadow-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-serif font-semibold text-foreground flex items-center gap-2">
+                <Tag className="w-4 h-4 text-primary" />
+                Document Tags
+              </span>
+              <button
+                type="button"
+                onClick={() => setTagsPopoverOpen(false)}
+                className="p-1 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/50"
+                aria-label="Close tags dialog"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+              {activeDocument.metadata.tags.length === 0 ? (
+                <span className="text-xs text-muted-foreground">No tags yet.</span>
+              ) : (
+                activeDocument.metadata.tags.map(tag => (
+                  <span key={tag} className="inline-flex max-w-full items-center gap-1 rounded bg-primary/10 text-foreground px-2 py-0.5 text-xs">
+                    <span className="break-all">{tag}</span>
+                    <button
+                      type="button"
+                      disabled={organizationBusy}
+                      aria-label={`Remove tag ${tag}`}
+                      onClick={() => void onUpdateOrganization(activeDocument.metadata.id, { tags: activeDocument.metadata.tags.filter(v => v !== tag) })}
+                      className="p-0.5 hover:text-rose-400 disabled:opacity-50"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))
+              )}
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!tagDraft.trim()) return;
+                if (await onUpdateOrganization(activeDocument.metadata.id, { tags: normalizeTags([...activeDocument.metadata.tags, ...tagDraft.split(',')]) })) {
+                  setTagDraft('');
+                }
+              }}
+              className="flex gap-2"
+            >
+              <input
+                aria-label="New document tags"
+                list={tagSuggestionsId}
+                autoFocus
+                value={tagDraft}
+                onChange={e => setTagDraft(e.target.value)}
+                placeholder="Add tag(s), comma-separated"
+                disabled={organizationBusy}
+                className="min-w-0 flex-1 px-2.5 py-1.5 bg-background text-foreground border border-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              <datalist id={tagSuggestionsId}>
+                {allTags.filter(t => !activeDocument.metadata.tags.includes(t)).map(t => <option key={t} value={t} />)}
+              </datalist>
+              <button
+                type="submit"
+                disabled={organizationBusy || !tagDraft.trim()}
+                className="px-3 py-1.5 border border-primary/40 rounded-lg text-xs font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+              >
+                Add
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
       {tagManagerOpen && <TagManager tags={allTags} busy={organizationBusy} onClose={() => setTagManagerOpen(false)} onChange={async (oldName, newName) => {
         const saved = await onManageTag(oldName, newName);
         if (saved) setSelectedTags(previous => Array.from(new Set(previous.flatMap(tag => tag === oldName ? newName === undefined ? [] : [newName.trim()] : [tag]))));

@@ -25,7 +25,6 @@ import {
 } from '@/utils/argumentWeb';
 import { ArgumentWebGraph } from './ArgumentWebGraph';
 import {
-  ArrowLeft,
   AlertTriangle,
   Lightbulb,
   CheckCircle2,
@@ -185,15 +184,6 @@ export const ArgumentWebEditor: React.FC<ArgumentWebEditorProps> = ({
       {/* TOP HEADER CONTROLS */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 border-b border-border/70 bg-card/40 shrink-0">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onBackToWriting}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-muted/50 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Writing View</span>
-          </button>
-          <div className="h-4 w-px bg-border/60 mx-1" />
           <h2 className="font-serif font-bold text-sm tracking-wide text-foreground">
             Argument Web
           </h2>
@@ -204,44 +194,48 @@ export const ArgumentWebEditor: React.FC<ArgumentWebEditorProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setNodeTitleInput(
-                currentSelectionText
-                  ? currentSelectionText.length > 36
-                    ? currentSelectionText.slice(0, 36) + '…'
-                    : currentSelectionText
-                  : ''
-              );
-              setNodeSnapshotInput(currentSelectionText || '');
-              setIsCreatingNode(true);
-              setIsEditingThesis(false);
-              setSelectedId(null);
-              setShowInsights(false);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Argument</span>
-          </button>
+          {!(web.nodes.length === 0 && !web.main_thesis) && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setNodeTitleInput(
+                    currentSelectionText
+                      ? currentSelectionText.length > 36
+                        ? currentSelectionText.slice(0, 36) + '…'
+                        : currentSelectionText
+                      : ''
+                  );
+                  setNodeSnapshotInput(currentSelectionText || '');
+                  setIsCreatingNode(true);
+                  setIsEditingThesis(false);
+                  setSelectedId(null);
+                  setShowInsights(false);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Argument</span>
+              </button>
 
-          {!web.main_thesis && (
-            <button
-              type="button"
-              onClick={() => {
-                setThesisTitleInput('Main Thesis');
-                setThesisContentInput(currentSelectionText || '');
-                setIsEditingThesis(true);
-                setIsCreatingNode(false);
-                setSelectedId(null);
-                setShowInsights(false);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs font-semibold text-amber-500 hover:bg-amber-500/20 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Set Main Thesis</span>
-            </button>
+              {!web.main_thesis && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setThesisTitleInput('Main Thesis');
+                    setThesisContentInput(currentSelectionText || '');
+                    setIsEditingThesis(true);
+                    setIsCreatingNode(false);
+                    setSelectedId(null);
+                    setShowInsights(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs font-semibold text-amber-500 hover:bg-amber-500/20 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Set Main Thesis</span>
+                </button>
+              )}
+            </>
           )}
 
           <button

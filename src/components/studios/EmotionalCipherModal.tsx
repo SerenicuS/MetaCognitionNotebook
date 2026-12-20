@@ -26,6 +26,7 @@ import {
   Lock,
   Layers,
   RotateCcw,
+  ChevronDown,
 } from 'lucide-react';
 import {
   CipherMapping,
@@ -150,6 +151,22 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
   const [allowBestEffortDecode, setAllowBestEffortDecode] = useState<boolean>(false);
   const [showDecodeKeySelector, setShowDecodeKeySelector] = useState<boolean>(false);
   const [showMatchedKeyDetails, setShowMatchedKeyDetails] = useState<boolean>(false);
+  const [showDecodeImportMenu, setShowDecodeImportMenu] = useState<boolean>(false);
+  const decodeImportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showDecodeImportMenu) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        decodeImportMenuRef.current &&
+        !decodeImportMenuRef.current.contains(event.target as Node)
+      ) {
+        setShowDecodeImportMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showDecodeImportMenu]);
 
   // Key Library management state
   const [keySearchQuery, setKeySearchQuery] = useState<string>('');
@@ -922,23 +939,15 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
 
           const metaJson = JSON.stringify({
             poetic_form: decodedPkg.packageData.poem.poetic_form || 'Free Verse',
-            cipher: {
-              ...cipherMetadataFromKey(savedKey, decodedPkg.decodeResult.decodedText),
-              mode: 'decoded',
-              decoded_with_key_id: savedKey.id,
-              decoded_with_key_name: savedKey.name,
-              fidelity: decodedPkg.decodeResult.fidelity,
-              source_fingerprint_verified:
-                decodedPkg.decodeResult.sourceFingerprintMatched,
-            },
           });
+          const decodedTags = (decodedPkg.packageData.poem.tags || []).filter(t => t !== 'cipher');
 
           if (onCreateNewPoem) {
             await onCreateNewPoem(
               decodedPkg.recoveredPoemTitle,
               decodedPkg.decodeResult.decodedText,
               metaJson,
-              decodedPkg.packageData.poem.tags || ['cipher']
+              decodedTags
             );
           } else {
             await api.createDocument(
@@ -947,7 +956,7 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
               undefined,
               decodedPkg.decodeResult.decodedText,
               metaJson,
-              decodedPkg.packageData.poem.tags || ['cipher']
+              decodedTags
             );
           }
 
@@ -1470,31 +1479,28 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
         }
         desiredTitle = formatCipheredPoemTitle(basePoemTitle, 'decoded');
         targetContent = decodeResult.decodedText;
-        cipherMeta = {
-          ...(selectedDecodeKey ? cipherMetadataFromKey(selectedDecodeKey, targetContent) : {}),
-          mode: 'decoded',
-          decoded_with_key_id: decodeResult.keyId,
-          decoded_with_key_name: decodeResult.keyName,
-          fidelity: decodeResult.fidelity,
-          source_fingerprint_verified: decodeResult.sourceFingerprintMatched,
-        };
       }
 
       const targetTitle = resolveUniquePoemTitle(desiredTitle, existingTitles);
-      const metaJson = JSON.stringify({
-        poetic_form: 'Free Verse',
-        cipher: cipherMeta,
-      });
+      const isDecoded = mode === 'decoded';
+      const metaJson = JSON.stringify(
+        isDecoded
+          ? { poetic_form: 'Free Verse' }
+          : { poetic_form: 'Free Verse', cipher: cipherMeta }
+      );
+      const targetTags = isDecoded ? [] : ['cipher'];
 
       if (onCreateNewPoem) {
-        await onCreateNewPoem(targetTitle, targetContent, metaJson, ['cipher']);
+        await onCreateNewPoem(targetTitle, targetContent, metaJson, targetTags);
       } else {
-        await api.createDocument('poetry', targetTitle, undefined, targetContent, metaJson, [
-          'cipher',
-        ]);
+        await api.createDocument('poetry', targetTitle, undefined, targetContent, metaJson, targetTags);
       }
       await loadDictionaries();
-      showToast(`Saved "${targetTitle}" and bound Cipher Key in library.`);
+      showToast(
+        isDecoded
+          ? `Saved "${targetTitle}" as a decoded poem.`
+          : `Saved "${targetTitle}" and bound Cipher Key in library.`
+      );
     } catch (err: any) {
       showToast(err?.message || 'Failed to save new poem with Cipher Key', true);
     }
@@ -1532,10 +1538,28 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
     });
   }, [dictionaries, keySearchQuery, keySortBy, keyFilterMode]);
 
+  // Close modal on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="The Emotional Cipher"
+    >
       <div className="relative w-full max-w-6xl h-[90vh] flex flex-col rounded-2xl border border-primary/40 bg-card text-foreground shadow-2xl overflow-hidden">
         {/* Hidden File Inputs for .mckey and .mccipher */}
         <input
@@ -1547,59 +1571,59 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
         />
 
         {/* Top Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border/70 bg-muted/20 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-primary/15 border border-primary/30 text-primary">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-b border-border/70 bg-muted/20 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 rounded-xl bg-primary/15 border border-primary/30 text-primary shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-serif font-bold tracking-wide text-foreground">
                 The Emotional Cipher
               </h2>
-              <p className="text-xs text-muted-foreground">
-                {MCCIPHER_DISCLOSURE}
+              <p className="text-xs text-muted-foreground truncate" title={MCCIPHER_DISCLOSURE}>
+                Creative word substitution — not encryption.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Mode Switcher */}
             <div className="flex items-center rounded-xl border border-border bg-background/60 p-1">
               <button
                 onClick={() => setActiveTab('quick')}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors',
                   activeTab === 'quick'
                     ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Shuffle className="w-3.5 h-3.5" />
-                1. Quick Cipher
+                <Shuffle className="w-3.5 h-3.5 shrink-0" />
+                Quick
               </button>
               <button
                 onClick={() => setActiveTab('random')}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors',
                   activeTab === 'random'
                     ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Dices className="w-3.5 h-3.5" />
-                2. Random Cipher
+                <Dices className="w-3.5 h-3.5 shrink-0" />
+                Random
               </button>
               <button
                 onClick={() => setActiveTab('manual')}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors',
                   activeTab === 'manual'
                     ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Sliders className="w-3.5 h-3.5" />
-                3. Manual Cipher
+                <Sliders className="w-3.5 h-3.5 shrink-0" />
+                Manual
               </button>
               <button
                 onClick={() => {
@@ -1607,33 +1631,34 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
                   setActiveTab('decode');
                 }}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors',
                   activeTab === 'decode'
                     ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <ArrowRightLeft className="w-3.5 h-3.5" />
-                Decode Poem
+                <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+                Decode
               </button>
               <button
                 onClick={() => setActiveTab('keys')}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors',
                   activeTab === 'keys'
                     ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Key className="w-3.5 h-3.5" />
-                Key Library ({dictionaries.length})
+                <Key className="w-3.5 h-3.5 shrink-0" />
+                Keys ({dictionaries.length})
               </button>
             </div>
 
             <button
               onClick={onClose}
+              aria-label="Close Emotional Cipher"
               className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors"
-              title="Close Emotional Cipher"
+              title="Close Emotional Cipher (Esc)"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1741,10 +1766,8 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
                   </span>
                 </div>
 
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Randomly pairs distinct words from your poem into non-overlapping bidirectional swaps (e.g.{' '}
-                  <span className="text-foreground font-mono">love ↔ river</span>). Each roll generates a unique{' '}
-                  <span className="text-primary font-semibold">.mckey</span> with exact manifest & fingerprint verification.
+                <p className="text-xs text-muted-foreground">
+                  Randomly swaps distinct words from your poem (e.g. <span className="text-foreground font-mono">love ↔ river</span>).
                 </p>
 
                 {maxEvenSwappable < 2 ? (
@@ -1842,15 +1865,6 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
 
             {/* Right Column: Side-by-Side Preview (7 cols) */}
             <div className="col-span-7 flex flex-col overflow-hidden bg-background">
-              <div className="px-5 py-3 border-b border-border/60 bg-emerald-500/10 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2 text-xs text-emerald-300">
-                  <Check className="w-4 h-4 shrink-0" />
-                  <span>
-                    <strong>100% Lossless Cipher Key Ready:</strong> Saving this poem automatically commits its matching Cipher Key (`.mckey`) and binds it to the poem.
-                  </span>
-                </div>
-              </div>
-
               <div className="flex-1 grid grid-cols-2 divide-x divide-border/60 overflow-hidden">
                 <div className="flex flex-col overflow-hidden">
                   <div className="px-5 py-2.5 border-b border-border/50 bg-muted/10 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -1874,13 +1888,7 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
                 </div>
               </div>
 
-              <div className="px-6 py-4 border-t border-border/70 bg-muted/20 flex items-center justify-between shrink-0">
-                <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Info className="w-4 h-4 text-primary shrink-0" />
-                  <span>
-                    Original poem is never overwritten. Saving commits the Cipher Key atomically.
-                  </span>
-                </div>
+              <div className="px-6 py-3.5 border-t border-border/70 bg-muted/20 flex items-center justify-end shrink-0">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() =>
@@ -2605,188 +2613,125 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
            =================================================================== */}
         {activeTab === 'decode' && (
           <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Compact Matched Key Summary Card & Secondary Actions */}
-            <div className="px-6 py-3.5 border-b border-border/60 bg-muted/10 space-y-2.5 shrink-0">
-              <div className="flex items-center justify-between gap-4 flex-wrap">
-                {/* Matched Key Card (or No Key Banner) */}
+            {/* Single Compact Active-Key Strip */}
+            <div className="px-6 py-2.5 border-b border-border/60 bg-muted/10 space-y-2 shrink-0">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
                 {selectedDecodeKey ? (
-                  <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl border border-primary/35 bg-card/90 shadow-sm min-w-0">
-                    <div className="p-1.5 rounded-lg bg-primary/15 text-primary shrink-0">
-                      <Key className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className="text-xs font-semibold text-foreground truncate"
-                          title={selectedDecodeKey.name}
-                        >
-                          {truncateDisplayLabel(selectedDecodeKey.name, 48)}
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-primary/15 border border-primary/30 text-[10px] font-mono uppercase text-primary font-semibold">
-                          {selectedDecodeKey.mode || 'manual'}
-                        </span>
-                        <span className="text-[11px] font-mono text-muted-foreground">
-                          {selectedDecodeKey.mappings.length} rules
-                        </span>
-                        {isSelectedKeyPoemMatch && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-semibold text-emerald-300">
-                            ★ Matched Poem Key
-                          </span>
-                        )}
-                      </div>
-                      {showMatchedKeyDetails && (
-                        <div className="mt-1.5 pt-1.5 border-t border-border/50 text-[11px] font-mono text-muted-foreground flex items-center gap-4 flex-wrap">
-                          <span>ID: {selectedDecodeKey.id}</span>
-                          <span>
-                            Created: {selectedDecodeKey.created_at.slice(0, 16).replace('T', ' ')}
-                          </span>
-                          <span>
-                            Type:{' '}
-                            {classifyCipherKey(selectedDecodeKey) === 'poem_key'
-                              ? 'Poem Cipher Key'
-                              : 'Reusable Dictionary'}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => setShowMatchedKeyDetails(prev => !prev)}
-                      className="px-2 py-1 rounded text-[11px] text-muted-foreground hover:text-foreground border border-border/60 bg-background/60 shrink-0"
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Key className="w-4 h-4 text-primary shrink-0" />
+                    <span
+                      className="text-xs font-semibold text-foreground truncate"
+                      title={selectedDecodeKey.name}
                     >
-                      {showMatchedKeyDetails ? 'Hide Info' : 'Details'}
-                    </button>
+                      {truncateDisplayLabel(selectedDecodeKey.name, 48)}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-primary/15 border border-primary/30 text-[10px] font-mono uppercase text-primary font-semibold shrink-0">
+                      {selectedDecodeKey.mode || 'manual'}
+                    </span>
+                    <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                      {selectedDecodeKey.mappings.length} rules
+                    </span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs">
+                  <div className="flex items-center gap-2 text-amber-300 text-xs min-w-0">
                     <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>
-                      No matching Cipher Key selected. Choose a key or import a `.mckey` / `.mccipher` file.
-                    </span>
+                    <span>No Cipher Key selected. Choose a key or import one below.</span>
                   </div>
                 )}
 
-                {/* Secondary Actions & Decode Fidelity Badge */}
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 shrink-0">
+                  {selectedDecodeKey && (
+                    <button
+                      type="button"
+                      onClick={() => setShowMatchedKeyDetails(prev => !prev)}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-muted-foreground hover:text-foreground border border-border/60 bg-card hover:bg-muted/60 transition-colors"
+                    >
+                      {showMatchedKeyDetails ? 'Hide Details' : 'Details'}
+                    </button>
+                  )}
                   <button
+                    type="button"
                     onClick={() => setShowDecodeKeySelector(prev => !prev)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors',
+                      'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium transition-colors',
                       showDecodeKeySelector
-                        ? 'border-primary bg-primary/20 text-primary'
+                        ? 'border-primary bg-primary/15 text-primary'
                         : 'border-border bg-card text-foreground hover:bg-muted/60'
                     )}
                   >
                     <Key className="w-3.5 h-3.5" />
-                    {showDecodeKeySelector ? 'Hide Key Selector' : 'Choose Different Key'}
+                    {showDecodeKeySelector ? 'Hide Keys' : 'Change Key'}
                   </button>
-
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium text-foreground hover:bg-muted/60 transition-colors"
-                    title="Import a standalone .mckey file"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-primary" />
-                    Import Key (`.mckey`)
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      cipherPackageModeRef.current = 'import_and_decode';
-                      cipherPackageInputRef.current?.click();
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/15 text-xs font-semibold text-primary hover:bg-primary/25 transition-colors"
-                    title="Import a portable .mccipher package and immediately decode & recover the original poem in one step"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Import & Decode (`.mccipher`)
-                  </button>
-
-                  {/* Decode Fidelity Status Badge */}
-                  <span
-                    className={cn(
-                      'px-3 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5',
-                      decodeResult.fidelity === 'lossless'
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : decodeResult.fidelity === 'ambiguous'
-                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                        : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                    )}
-                  >
-                    {decodeResult.fidelity === 'lossless' ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                    )}
-                    {decodeResult.statusLabel}
-                  </span>
                 </div>
               </div>
 
-              {/* On-Demand "Choose Different Key" Selector Drawer (Truncated & Grouped) */}
+              {selectedDecodeKey && showMatchedKeyDetails && (
+                <div className="pt-2 border-t border-border/50 text-[11px] font-mono text-muted-foreground flex items-center gap-4 flex-wrap">
+                  <span>ID: {selectedDecodeKey.id}</span>
+                  <span>
+                    Created: {selectedDecodeKey.created_at.slice(0, 16).replace('T', ' ')}
+                  </span>
+                  <span>
+                    Type:{' '}
+                    {classifyCipherKey(selectedDecodeKey) === 'poem_key'
+                      ? 'Poem Cipher Key'
+                      : 'Reusable Dictionary'}
+                  </span>
+                </div>
+              )}
+
+              {/* On-Demand Key Selector Drawer (Truncated & Grouped) */}
               {(showDecodeKeySelector || !selectedDecodeKey) && (
-                <div className="pt-2 border-t border-border/50 flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2.5 flex-wrap flex-1">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Select Key:
-                    </span>
-                    <select
-                      value={selectedDecodeKeyId}
-                      onChange={e => {
-                        setSelectedDecodeKeyId(e.target.value);
-                        setAllowBestEffortDecode(false);
-                        setShowDecodeKeySelector(false);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none focus:border-primary min-w-[300px] max-w-md"
-                    >
-                      <option value="">-- Select Cipher Key or Dictionary --</option>
-                      {groupedDecodeKeys.poemKeys.length > 0 && (
-                        <optgroup label="Poem Cipher Keys">
-                          {groupedDecodeKeys.poemKeys.map(k => {
-                            const isMatch =
-                              (expectedPoemKeyId && expectedPoemKeyId === k.id) ||
-                              (k.encoded_fingerprint &&
-                                k.encoded_fingerprint === computeTextFingerprint(decodeInput));
-                            return (
-                              <option key={k.id} value={k.id}>
-                                {isMatch ? '★ [Matched] ' : ''}
-                                {truncateDisplayLabel(k.name, 46)} ({k.mappings.length} rules)
-                              </option>
-                            );
-                          })}
-                        </optgroup>
-                      )}
-                      {groupedDecodeKeys.reusableDicts.length > 0 && (
-                        <optgroup label="Reusable Manual Dictionaries">
-                          {groupedDecodeKeys.reusableDicts.map(k => (
+                <div className="pt-2 border-t border-border/50 flex items-center gap-2.5 flex-wrap">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Select Key:
+                  </span>
+                  <select
+                    value={selectedDecodeKeyId}
+                    onChange={e => {
+                      setSelectedDecodeKeyId(e.target.value);
+                      setAllowBestEffortDecode(false);
+                      setShowDecodeKeySelector(false);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground focus:outline-none focus:border-primary min-w-[260px] max-w-md"
+                  >
+                    <option value="">-- Select Cipher Key or Dictionary --</option>
+                    {groupedDecodeKeys.poemKeys.length > 0 && (
+                      <optgroup label="Poem Cipher Keys">
+                        {groupedDecodeKeys.poemKeys.map(k => {
+                          const isMatch =
+                            (expectedPoemKeyId && expectedPoemKeyId === k.id) ||
+                            (k.encoded_fingerprint &&
+                              k.encoded_fingerprint === computeTextFingerprint(decodeInput));
+                          return (
                             <option key={k.id} value={k.id}>
+                              {isMatch ? '★ [Matched] ' : ''}
                               {truncateDisplayLabel(k.name, 46)} ({k.mappings.length} rules)
                             </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
+                          );
+                        })}
+                      </optgroup>
+                    )}
+                    {groupedDecodeKeys.reusableDicts.length > 0 && (
+                      <optgroup label="Reusable Manual Dictionaries">
+                        {groupedDecodeKeys.reusableDicts.map(k => (
+                          <option key={k.id} value={k.id}>
+                            {truncateDisplayLabel(k.name, 46)} ({k.mappings.length} rules)
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
 
-                    <button
-                      onClick={() => {
-                        cipherPackageModeRef.current = 'import_only';
-                        cipherPackageInputRef.current?.click();
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card text-xs text-muted-foreground hover:text-foreground transition-colors"
-                      title="Import a .mccipher package into your notebook as a ciphered poem and key"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      Import Cipher Package (`.mccipher`)
-                    </button>
-
-                    <button
-                      onClick={() => setDecodeInput(poemContent)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card text-xs text-muted-foreground hover:text-foreground transition-colors"
-                      title="Reset input to current poem text"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Reset Text
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDecodeInput(poemContent)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    title="Reset input to current poem text"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Reset Text
+                  </button>
                 </div>
               )}
             </div>
@@ -2842,11 +2787,72 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
 
             <div className="flex-1 grid grid-cols-2 divide-x divide-border/60 overflow-hidden">
               <div className="flex flex-col overflow-hidden">
-                <div className="px-5 py-2.5 border-b border-border/50 bg-muted/10 text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
-                  <span>Ciphered Input Text (Paste or Edit)</span>
-                  <span className="font-mono text-[10px]">
-                    FP: {computeTextFingerprint(decodeInput).slice(0, 20)}...
-                  </span>
+                <div className="px-5 py-2 border-b border-border/50 bg-muted/10 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                      Ciphered Input Text
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-foreground/80 hidden sm:inline">
+                      FP: {computeTextFingerprint(decodeInput).slice(0, 12)}…
+                    </span>
+                  </div>
+
+                  <div className="relative shrink-0" ref={decodeImportMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => setShowDecodeImportMenu(prev => !prev)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors',
+                        showDecodeImportMenu
+                          ? 'border-primary bg-primary/15 text-primary'
+                          : 'border-border bg-card text-foreground hover:bg-muted/60'
+                      )}
+                    >
+                      <Upload className="w-3 h-3 text-primary" />
+                      Import
+                      <ChevronDown className="w-3 h-3 text-muted-foreground" />
+                    </button>
+
+                    {showDecodeImportMenu && (
+                      <div className="absolute right-0 mt-1.5 w-60 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg py-1 z-30">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowDecodeImportMenu(false);
+                            fileInputRef.current?.click();
+                          }}
+                          className="w-full px-3 py-2 text-left text-xs hover:bg-muted/70 flex items-center gap-2 transition-colors"
+                        >
+                          <Key className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span>Import Key (.mckey)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowDecodeImportMenu(false);
+                            cipherPackageModeRef.current = 'import_and_decode';
+                            cipherPackageInputRef.current?.click();
+                          }}
+                          className="w-full px-3 py-2 text-left text-xs hover:bg-muted/70 flex items-center gap-2 transition-colors"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span>Import & Decode (.mccipher)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowDecodeImportMenu(false);
+                            cipherPackageModeRef.current = 'import_only';
+                            cipherPackageInputRef.current?.click();
+                          }}
+                          className="w-full px-3 py-2 text-left text-xs hover:bg-muted/70 flex items-center gap-2 transition-colors border-t border-border/50 mt-1 pt-2"
+                        >
+                          <Upload className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                          <span>Import Package Only (.mccipher)</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <textarea
                   value={decodeInput}
@@ -2857,11 +2863,24 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
               </div>
 
               <div className="flex flex-col overflow-hidden">
-                <div className="px-5 py-2.5 border-b border-border/50 bg-primary/5 text-xs font-semibold text-primary uppercase tracking-wider flex items-center justify-between">
-                  <span>Decoded Original Output</span>
-                  {decodeResult.sourceFingerprintMatched && (
-                    <span className="text-[11px] text-emerald-400 font-mono">
-                      ✓ Original Fingerprint Verified
+                <div className="px-5 py-2 border-b border-border/50 bg-primary/5 flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-primary uppercase tracking-wider truncate">
+                    Decoded Original Output
+                  </span>
+                  {decodeResult.fidelity === 'lossless' || decodeResult.sourceFingerprintMatched ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-semibold text-emerald-400 shrink-0">
+                      <Check className="w-3 h-3" />
+                      Verified · Exact Match
+                    </span>
+                  ) : decodeResult.fidelity === 'ambiguous' ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-400 shrink-0">
+                      <AlertTriangle className="w-3 h-3" />
+                      Ambiguous
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-[11px] font-semibold text-rose-400 shrink-0">
+                      <AlertTriangle className="w-3 h-3" />
+                      {decodeResult.statusLabel}
                     </span>
                   )}
                 </div>
@@ -2879,7 +2898,7 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
                       <p className="text-xs max-w-md leading-relaxed">
                         {decodeResult.mismatchReason === 'text_modified'
                           ? 'Because exact span positions or words were changed after encoding, deterministic fingerprint verification stopped. Click "Force Best-Effort Reversal Anyway" above to reverse words heuristically.'
-                          : 'Click "Choose Different Key" above to pick the matching key for this poem, or import a .mckey / .mccipher file.'}
+                          : 'Click "Change Key" above to pick the matching key for this poem, or use Import on the left pane.'}
                       </p>
                     </div>
                   ) : (
@@ -2891,22 +2910,24 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-border/70 bg-muted/20 flex items-center justify-between shrink-0">
+            <div className="px-6 py-3.5 border-t border-border/70 bg-muted/20 flex items-center justify-between gap-4 shrink-0">
               <div className="text-xs text-muted-foreground">
-                Decoding uses deterministic key validation and never overwrites the ciphered poem.
+                Original ciphered poem is never overwritten.
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {selectedDecodeKey && decodeResult.fidelity === 'lossless' && (
                   <button
+                    type="button"
                     onClick={() => handleExportCipherPackage(selectedDecodeKey, decodeInput)}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-primary/40 bg-primary/10 text-xs font-semibold text-primary hover:bg-primary/20 transition-all"
                     title="Export portable .mccipher package (bundles this ciphered poem + its Cipher Key)"
                   >
                     <Download className="w-4 h-4" />
-                    Export Cipher Package (`.mccipher`)
+                    Export Package
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => handleSaveAsNewPoem('decoded')}
                   disabled={
                     !decodeInput.trim() ||
@@ -2916,7 +2937,7 @@ export const EmotionalCipherModal: React.FC<EmotionalCipherModalProps> = ({
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-40 transition-all shadow-sm"
                 >
                   <FilePlus2 className="w-4 h-4" />
-                  Save Decoded Poem as New Document
+                  Save as New Poem
                 </button>
               </div>
             </div>

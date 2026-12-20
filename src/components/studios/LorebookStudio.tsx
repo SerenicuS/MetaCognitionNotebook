@@ -512,10 +512,19 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
           <div className="h-4 w-px bg-border shrink-0" />
 
           {/* Breadcrumb Hierarchy */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-            <span className="font-serif font-bold text-foreground truncate">
-              {universeDisplay}
-            </span>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+            {attribution.kind === 'assigned' ? (
+              <span className="font-serif font-bold text-foreground truncate">
+                {universeDisplay}
+              </span>
+            ) : (
+              <span
+                className="inline-flex items-center px-2 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[11px] font-medium whitespace-nowrap"
+                title={attribution.reason}
+              >
+                Unassigned
+              </span>
+            )}
             <span>/</span>
             <span className="capitalize">{metadata.entry_type}</span>
             {metadata.book && (
@@ -629,7 +638,9 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
                 {metadata.canon_status}
               </span>
               <span className="text-xs text-muted-foreground font-serif">
-                {universeDisplay} • {ENTRY_TYPE_CONFIG[metadata.entry_type]?.label}
+                {attribution.kind === 'assigned'
+                  ? `${universeDisplay} • ${ENTRY_TYPE_CONFIG[metadata.entry_type]?.label}`
+                  : ENTRY_TYPE_CONFIG[metadata.entry_type]?.label}
               </span>
             </div>
             <h1 className="text-3xl font-serif font-bold tracking-wide text-foreground">

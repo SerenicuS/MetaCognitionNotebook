@@ -5,16 +5,24 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
-  FileDown,
-  FileUp,
   Sparkles,
-  ChevronDown,
   Check,
   AlertTriangle,
   Sliders,
+  BarChart2,
+  Type,
+  FileUp,
+  FileDown,
+  FileText,
+  Wrench,
+  Edit2,
+  FolderInput,
+  Star,
+  Tag,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { EmotionalCipherModal } from './EmotionalCipherModal';
+import { SimpleDecodeModal } from './SimpleDecodeModal';
 import {
   PoemExportFormat,
   serializePoemExport,
@@ -35,6 +43,13 @@ interface PoetryStudioProps {
   document: DocumentDetail;
   onSave: (content: string, metadataJson?: string) => Promise<void> | void;
   saveStatus: SaveStatus;
+  isFavorite?: boolean;
+  tagCount?: number;
+  onToggleFavorite?: () => void;
+  onManageTags?: () => void;
+  onRenameDocument?: () => void;
+  onMoveDocument?: () => void;
+  onDeleteDocument?: () => void;
   onCreateNewPoem?: (
     title: string,
     content: string,
@@ -51,7 +66,18 @@ function readPoetryMetadata(document: DocumentDetail): PoetryMetadata & { cipher
   return parsed;
 }
 
-export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, onCreateNewPoem }) => {
+export const PoetryStudio: React.FC<PoetryStudioProps> = ({
+  document,
+  onSave,
+  isFavorite = false,
+  tagCount = 0,
+  onToggleFavorite,
+  onManageTags,
+  onRenameDocument,
+  onMoveDocument,
+  onDeleteDocument,
+  onCreateNewPoem,
+}) => {
   // Parse stanzas from content (separated by \n\n+) while preserving line-level whitespace
   const parseStanzas = (raw: string): string[] => {
     try {
@@ -67,11 +93,31 @@ export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, on
   const [fontFamily, setFontFamily] = useState<'serif' | 'sans' | 'mono'>('serif');
   const [activeStanzaIdx, setActiveStanzaIdx] = useState<number>(0);
   const [isCipherModalOpen, setIsCipherModalOpen] = useState<boolean>(false);
+  const [isSimpleDecodeOpen, setIsSimpleDecodeOpen] = useState<boolean>(false);
   const [cipherInitialTab, setCipherInitialTab] = useState<'quick' | 'random' | 'manual' | 'decode' | 'keys' | undefined>(undefined);
   const [cipherInitialStanza, setCipherInitialStanza] = useState<number | undefined>(undefined);
-  const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
   const [studioNotice, setStudioNotice] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [openPopover, setOpenPopover] = useState<'file' | 'format' | 'stats' | 'tools' | null>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const importPoemInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!openPopover) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenPopover(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenPopover(null);
+    };
+    window.document.addEventListener('mousedown', handlePointerDown);
+    window.document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.document.removeEventListener('mousedown', handlePointerDown);
+      window.document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openPopover]);
 
   const [metadata, setMetadata] = useState<PoetryMetadata & { cipher?: any }>(() => {
     try {
@@ -93,7 +139,6 @@ export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, on
       setMetadata({});
     }
     setActiveStanzaIdx(0);
-    setIsExportMenuOpen(false);
   }, [document.metadata.id, document.metadata.metadata_json]);
 
   const showNotice = (text: string, isError = false) => {
@@ -268,7 +313,6 @@ export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, on
       a.download = exported.filename;
       a.click();
       URL.revokeObjectURL(url);
-      setIsExportMenuOpen(false);
       showNotice(`Exported "${exported.filename}"`);
     } catch (err: any) {
       showNotice(err?.message || 'Failed to export poem', true);
@@ -331,84 +375,301 @@ export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, on
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
-      {/* Studio Toolbar */}
-      <div className="flex items-center justify-between px-8 py-3.5 border-b border-border/60 bg-muted/10 shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-[13.5px] text-muted-foreground">
-            <span className="font-semibold text-foreground">{stanzas.length}</span> {stanzas.length === 1 ? 'Stanza' : 'Stanzas'}
-            <span className="opacity-40">•</span>
-            <span className="font-semibold text-foreground">{totalLines}</span> Lines
-            <span className="opacity-40">•</span>
-            <span className="font-semibold text-foreground">{totalWords}</span> Words
+      {/* Toolbar: Left-Aligned Menu Group | Optional Right-Aligned Ciphered Pill */}
+      <div
+        ref={toolbarRef}
+        className="flex items-center justify-between gap-3 px-4 lg:px-6 py-1.5 border-b border-border/60 bg-muted/10 shrink-0"
+      >
+        <div className="inline-flex items-center gap-0.5 rounded-xl border border-border/70 bg-card/80 p-1 shadow-xs">
+          {/* Document Popover Trigger */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenPopover(prev => (prev === 'file' ? null : 'file'))}
+              aria-expanded={openPopover === 'file'}
+              aria-label="Document menu"
+              title="Rename, move, import, export, or delete poem"
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'file'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Document</span>
+            </button>
+
+            {openPopover === 'file' && (
+              <div className="absolute left-0 mt-2 w-60 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs">
+                {onRenameDocument && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onRenameDocument();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Rename</span>
+                  </button>
+                )}
+                {onToggleFavorite && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onToggleFavorite();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Star className={cn('w-3.5 h-3.5', isFavorite ? 'text-primary' : 'text-muted-foreground')} fill={isFavorite ? 'currentColor' : 'none'} />
+                    <span>{isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}</span>
+                  </button>
+                )}
+                {onManageTags && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onManageTags();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Tag className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Manage Tags ({tagCount})</span>
+                  </button>
+                )}
+                {onMoveDocument && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onMoveDocument();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <FolderInput className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Move House</span>
+                  </button>
+                )}
+                {(onRenameDocument || onToggleFavorite || onManageTags || onMoveDocument) && <div className="my-1 border-t border-border/60" />}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    importPoemInputRef.current?.click();
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                >
+                  <FileUp className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Import Poem…</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    handleExportPoem('txt');
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                >
+                  <FileDown className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Export Plain Text (.txt)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    handleExportPoem('md');
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                >
+                  <FileDown className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Export Markdown (.md)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    handleExportPoem('mcpoem');
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-primary hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>Export Package (.mcpoem)</span>
+                </button>
+                {onDeleteDocument && (
+                  <>
+                    <div className="my-1 border-t border-border/60" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenPopover(null);
+                        onDeleteDocument();
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-rose-500 hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="h-4 w-px bg-border" />
+          <div className="h-4 w-px bg-border/70 mx-0.5" />
 
-          {/* Form Selector */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground font-medium">Form:</span>
-            <select
-              value={metadata.poetic_form || 'Free Verse'}
-              onChange={e => handleMetaChange('poetic_form', e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/80 text-xs text-foreground focus:outline-none"
+          {/* Form & Font Popover Trigger */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenPopover(prev => (prev === 'format' ? null : 'format'))}
+              aria-expanded={openPopover === 'format'}
+              aria-label="Form and Font"
+              title="Poetic form & typography"
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'format'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
             >
-              <option value="Free Verse">Free Verse</option>
-              <option value="Rhymed Stanzas">Rhymed Stanzas</option>
-              <option value="Sonnet">Sonnet</option>
-              <option value="Haiku / Tanka">Haiku / Tanka</option>
-              <option value="Villanelle">Villanelle</option>
-              <option value="Ghazal">Ghazal</option>
-            </select>
+              <Type className="w-3.5 h-3.5" />
+              <span>Form &amp; Font</span>
+            </button>
+
+            {openPopover === 'format' && (
+              <div className="absolute left-0 mt-2 w-60 rounded-xl border border-border bg-card shadow-2xl p-3.5 z-40 space-y-3 text-xs">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+                    Poetic Form
+                  </label>
+                  <select
+                    aria-label="Poetic Form"
+                    value={metadata.poetic_form || 'Free Verse'}
+                    onChange={e => handleMetaChange('poetic_form', e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border/80 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="Free Verse">Free Verse</option>
+                    <option value="Rhymed Stanzas">Rhymed Stanzas</option>
+                    <option value="Sonnet">Sonnet</option>
+                    <option value="Haiku / Tanka">Haiku / Tanka</option>
+                    <option value="Villanelle">Villanelle</option>
+                    <option value="Ghazal">Ghazal</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+                    Typography
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 rounded-lg border border-border p-0.5 bg-muted/20">
+                    {(['serif', 'sans', 'mono'] as const).map(f => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setFontFamily(f)}
+                        className={cn(
+                          'py-1 rounded text-xs capitalize transition-colors',
+                          f === 'serif' ? 'font-serif' : f === 'sans' ? 'font-sans' : 'font-mono',
+                          fontFamily === f
+                            ? 'bg-primary text-primary-foreground font-semibold'
+                            : 'text-muted-foreground hover:text-foreground'
+                        )}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
-        </div>
 
-        {/* Right actions: Typography, Emotional Cipher, Import Poem, and Export Poem */}
-        <div className="flex items-center gap-2.5">
-          {/* Typography font toggle */}
-          <div className="flex items-center rounded-lg border border-border p-0.5 bg-muted/20">
+          <div className="h-4 w-px bg-border/70 mx-0.5" />
+
+          {/* Word Count Popover Trigger */}
+          <div className="relative">
             <button
-              onClick={() => setFontFamily('serif')}
+              type="button"
+              onClick={() => setOpenPopover(prev => (prev === 'stats' ? null : 'stats'))}
+              aria-expanded={openPopover === 'stats'}
+              aria-label="Word Count"
+              title="Stanzas, Lines, and Words breakdown"
               className={cn(
-                'px-2.5 py-1 rounded text-xs font-serif transition-colors',
-                fontFamily === 'serif' ? 'bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'stats'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
               )}
-              title="Serif typography (classic literary)"
             >
-              Serif
+              <BarChart2 className="w-3.5 h-3.5" />
+              <span>Word Count</span>
             </button>
-            <button
-              onClick={() => setFontFamily('sans')}
-              className={cn(
-                'px-2.5 py-1 rounded text-xs font-sans transition-colors',
-                fontFamily === 'sans' ? 'bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
-              )}
-              title="Sans-serif typography (clean modern)"
-            >
-              Sans
-            </button>
-            <button
-              onClick={() => setFontFamily('mono')}
-              className={cn(
-                'px-2.5 py-1 rounded text-xs font-mono transition-colors',
-                fontFamily === 'mono' ? 'bg-primary text-primary-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
-              )}
-              title="Monospace (rhythm & fixed spacing)"
-            >
-              Mono
-            </button>
+
+            {openPopover === 'stats' && (
+              <div className="absolute left-0 mt-2 w-48 rounded-xl border border-border bg-card shadow-2xl p-3 z-40 space-y-2 text-xs">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Word Count
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Stanzas</span>
+                    <span className="font-mono font-semibold text-foreground">{stanzas.length}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Lines</span>
+                    <span className="font-mono font-semibold text-foreground">{totalLines}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Words</span>
+                    <span className="font-mono font-semibold text-foreground">{totalWords}</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
-          <button
-            onClick={() => {
-              setCipherInitialTab(undefined);
-              setIsCipherModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-xs font-medium text-primary hover:bg-primary/20 transition-colors shadow-sm"
-            title="Open The Emotional Cipher (Playful reversible text substitution)"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Emotional Cipher</span>
-          </button>
+          <div className="h-4 w-px bg-border/70 mx-0.5" />
+
+          {/* Poem Tools Popover Trigger */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenPopover(prev => (prev === 'tools' ? null : 'tools'))}
+              aria-expanded={openPopover === 'tools'}
+              aria-label="Poem Tools"
+              title="Poem tools"
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'tools'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>Poem Tools</span>
+            </button>
+
+            {openPopover === 'tools' && (
+              <div className="absolute left-0 mt-2 w-56 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    setCipherInitialTab(undefined);
+                    setIsCipherModalOpen(true);
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-primary" />
+                  <span>Emotional Cipher</span>
+                </button>
+              </div>
+            )}
+          </div>
 
           <input
             ref={importPoemInputRef}
@@ -417,55 +678,35 @@ export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, on
             onChange={handleImportPoemFile}
             className="hidden"
           />
-
-          <button
-            onClick={() => importPoemInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium text-foreground hover:bg-muted/50 transition-colors"
-            title="Import poem from .txt, .md, or .mcpoem file as a new document"
-          >
-            <FileUp className="w-3.5 h-3.5 text-muted-foreground" />
-            Import
-          </button>
-
-          {/* Export Dropdown (.txt, .md, .mcpoem) */}
-          <div className="relative">
-            <button
-              onClick={() => setIsExportMenuOpen(prev => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium text-foreground hover:bg-muted/50 transition-colors"
-              title="Export poem as .txt, .md, or .mcpoem package"
-            >
-              <FileDown className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Export</span>
-              <ChevronDown className="w-3 h-3 text-muted-foreground" />
-            </button>
-
-            {isExportMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-60 rounded-xl border border-border bg-card shadow-xl py-1.5 z-30">
-                <button
-                  onClick={() => handleExportPoem('txt')}
-                  className="w-full px-3.5 py-2 text-left text-xs hover:bg-muted/60 flex items-center justify-between transition-colors"
-                >
-                  <span className="font-medium text-foreground">Plain Text (`.txt`)</span>
-                  <span className="text-[10px] text-muted-foreground">Stanzas only</span>
-                </button>
-                <button
-                  onClick={() => handleExportPoem('md')}
-                  className="w-full px-3.5 py-2 text-left text-xs hover:bg-muted/60 flex items-center justify-between transition-colors"
-                >
-                  <span className="font-medium text-foreground">Markdown (`.md`)</span>
-                  <span className="text-[10px] text-muted-foreground">With frontmatter</span>
-                </button>
-                <button
-                  onClick={() => handleExportPoem('mcpoem')}
-                  className="w-full px-3.5 py-2 text-left text-xs hover:bg-muted/60 flex items-center justify-between transition-colors"
-                >
-                  <span className="font-medium text-primary">Poem Package (`.mcpoem`)</span>
-                  <span className="text-[10px] text-muted-foreground">Full metadata</span>
-                </button>
-              </div>
-            )}
-          </div>
         </div>
+
+        {metadata.cipher &&
+          metadata.cipher.mode !== 'decoded' &&
+          (metadata.cipher.key_id || metadata.cipher.dictionary_id) &&
+          (() => {
+          const rawKeyLabel =
+            metadata.cipher.dictionary_name ||
+            metadata.cipher.key_id ||
+            metadata.cipher.dictionary_id ||
+            '';
+          const shortKeyLabel = rawKeyLabel.includes(' — ')
+            ? rawKeyLabel.split(' — ').slice(1).join(' — ')
+            : rawKeyLabel;
+          return (
+            <button
+              type="button"
+              onClick={() => setIsSimpleDecodeOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 text-[11px] font-medium text-primary hover:bg-primary/25 transition-colors whitespace-nowrap shrink-0"
+              title={`Bound to Cipher Key: ${rawKeyLabel}. Click to decode.`}
+            >
+              <Sparkles className="w-3 h-3 shrink-0" />
+              <span>Ciphered · {truncateDisplayLabel(shortKeyLabel, 32)}</span>
+              <span className="text-primary/80 font-semibold ml-0.5 pl-1.5 border-l border-primary/30">
+                Decode →
+              </span>
+            </button>
+          );
+        })()}
       </div>
 
       {/* Studio Import/Export Notice Banner */}
@@ -509,35 +750,13 @@ export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, on
             >
               {document.metadata.title}
             </h1>
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              {metadata.poetic_form && (
+            {metadata.poetic_form && (
+              <div className="flex items-center justify-center">
                 <span className="text-xs font-sans uppercase tracking-widest text-muted-foreground">
                   {metadata.poetic_form}
                 </span>
-              )}
-              {metadata.cipher && (metadata.cipher.key_id || metadata.cipher.dictionary_id) && (
-                <button
-                  onClick={() => {
-                    setCipherInitialTab('decode');
-                    setIsCipherModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 text-[11px] font-medium text-primary hover:bg-primary/25 transition-colors"
-                  title={`Bound to Cipher Key: ${metadata.cipher.dictionary_name || metadata.cipher.key_id || metadata.cipher.dictionary_id}. Click to decode.`}
-                >
-                  <Sparkles className="w-3 h-3" />
-                  <span>
-                    Cipher Key:{' '}
-                    {truncateDisplayLabel(
-                      metadata.cipher.dictionary_name ||
-                        metadata.cipher.key_id ||
-                        metadata.cipher.dictionary_id,
-                      40
-                    )}
-                  </span>
-                  <span className="underline ml-1">Decode</span>
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Stanzas List */}
@@ -660,6 +879,23 @@ export const PoetryStudio: React.FC<PoetryStudioProps> = ({ document, onSave, on
           </div>
         </div>
       </div>
+
+      {metadata.cipher &&
+        metadata.cipher.mode !== 'decoded' &&
+        (metadata.cipher.key_id || metadata.cipher.dictionary_id) && (
+        <SimpleDecodeModal
+          isOpen={isSimpleDecodeOpen}
+          onClose={() => setIsSimpleDecodeOpen(false)}
+          onOpenFullCipherTools={() => {
+            setCipherInitialTab('decode');
+            setIsCipherModalOpen(true);
+          }}
+          poemContent={serializeStanzas(stanzas)}
+          poemTitle={document.metadata.title}
+          cipherMeta={metadata.cipher}
+          onCreateNewPoem={onCreateNewPoem}
+        />
+      )}
 
       <EmotionalCipherModal
         isOpen={isCipherModalOpen}
