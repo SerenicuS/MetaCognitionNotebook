@@ -849,6 +849,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     document={activeDocument}
                     onSave={onSaveDocument}
                     saveStatus={saveStatus}
+                    isFavorite={workshop(activeDocument.metadata).favorite}
+                    tagCount={activeDocument.metadata.tags.length}
+                    onToggleFavorite={() => void onUpdateOrganization(activeDocument.metadata.id, { favorite: !workshop(activeDocument.metadata).favorite })}
+                    onManageTags={() => setTagsPopoverOpen(true)}
+                    onRenameDocument={() => setEditingTitle(true)}
+                    onMoveDocument={onMoveDocument ? () => onMoveDocument(activeDocument) : undefined}
+                    onDeleteDocument={() => {
+                      if (window.confirm(`Archive "${activeDocument.metadata.title}" to Backups?`)) {
+                        void onDeleteDocument(activeDocument.metadata.id);
+                      }
+                    }}
                   />
                 )}
                 {activeDocument.metadata.doc_type === 'lorebook' && (

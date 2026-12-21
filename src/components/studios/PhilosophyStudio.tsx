@@ -8,7 +8,26 @@ import {
   PhilosophyMetadata,
   SaveStatus,
 } from '@/types';
-import { Plus, Trash2, ArrowUp, ArrowDown, X, Network, BookOpen, ExternalLink } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  X,
+  Network,
+  ExternalLink,
+  FileText,
+  Edit2,
+  Star,
+  Tag,
+  FolderInput,
+  SlidersHorizontal,
+  BarChart3,
+  Wrench,
+  Check,
+  HelpCircle,
+} from 'lucide-react';
 import { cn } from '@/utils/cn';
 import {
   CLASSIFICATIONS,
@@ -29,6 +48,13 @@ interface PhilosophyStudioProps {
   document: DocumentDetail;
   onSave: (content: string, metadataJson?: string) => Promise<void> | void;
   saveStatus: SaveStatus;
+  isFavorite?: boolean;
+  tagCount?: number;
+  onToggleFavorite?: () => void;
+  onManageTags?: () => void;
+  onRenameDocument?: () => void;
+  onMoveDocument?: () => void;
+  onDeleteDocument?: () => void;
 }
 
 // Grow with wrapped lines as well as explicit line breaks, keeping one scrolling canvas.
@@ -55,7 +81,17 @@ const WritingArea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement>> =
   return <textarea {...props} ref={ref} />;
 };
 
-export const PhilosophyStudio: React.FC<PhilosophyStudioProps> = ({ document, onSave }) => {
+export const PhilosophyStudio: React.FC<PhilosophyStudioProps> = ({
+  document,
+  onSave,
+  isFavorite = false,
+  tagCount = 0,
+  onToggleFavorite,
+  onManageTags,
+  onRenameDocument,
+  onMoveDocument,
+  onDeleteDocument,
+}) => {
   const initialMetadata = readPhilosophyMetadata(document.metadata.metadata_json);
   const [metadata, setMetadata] = useState<PhilosophyMetadata>(initialMetadata);
   const [paragraphs, setParagraphs] = useState(() => parsePhilosophy(document.content, initialMetadata));
@@ -65,6 +101,39 @@ export const PhilosophyStudio: React.FC<PhilosophyStudioProps> = ({ document, on
 
   // Active view: 'writing' or 'web'
   const [view, setView] = useState<'writing' | 'web'>('writing');
+  const [openPopover, setOpenPopover] = useState<'document' | 'mode' | 'stats' | 'tools' | null>(null);
+  const [isRolesGuideOpen, setIsRolesGuideOpen] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openPopover) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
+        setOpenPopover(null);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenPopover(null);
+    };
+    window.document.addEventListener('mousedown', handleOutside);
+    window.document.addEventListener('keydown', handleEscape);
+    return () => {
+      window.document.removeEventListener('mousedown', handleOutside);
+      window.document.removeEventListener('keydown', handleEscape);
+    };
+  }, [openPopover]);
+
+  useEffect(() => {
+    if (!isRolesGuideOpen) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsRolesGuideOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isRolesGuideOpen]);
 
   // Retain text selection across focus changes
   const [selection, setSelection] = useState<{
@@ -207,90 +276,286 @@ export const PhilosophyStudio: React.FC<PhilosophyStudioProps> = ({ document, on
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden relative">
-      {/* TOP APPLICATION BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 border-b border-border/60 bg-muted/10 shrink-0">
-        <div className="flex items-center gap-3">
-          {/* Primary View Switcher: Writing View vs Argument Web */}
-          <div role="tablist" aria-label="Studio view" className="flex items-center gap-1 rounded-lg border border-border p-1 bg-card/60">
+      {/* Toolbar: Left-Aligned Menu Group | Contextual Right Pill */}
+      <div
+        ref={toolbarRef}
+        className="flex items-center justify-between gap-3 px-4 lg:px-6 py-1.5 border-b border-border/60 bg-muted/10 shrink-0"
+      >
+        <div className="inline-flex items-center gap-0.5 rounded-xl border border-border/70 bg-card/80 p-1 shadow-xs">
+          {/* Document Popover Trigger */}
+          <div className="relative">
             <button
               type="button"
-              role="tab"
-              aria-selected={view === 'writing'}
-              onClick={() => setView('writing')}
+              onClick={() => setOpenPopover(prev => (prev === 'document' ? null : 'document'))}
+              aria-expanded={openPopover === 'document'}
+              aria-label="Document menu"
+              title="Rename, favorite, tags, move, or delete document"
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-primary',
-                view === 'writing'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'document'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
               )}
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Writing View</span>
+              <FileText className="w-3.5 h-3.5" />
+              <span>Document</span>
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={view === 'web'}
-              onClick={() => setView('web')}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-primary',
-                view === 'web'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <Network className="w-3.5 h-3.5" />
-              <span>Argument Web</span>
-              {argumentCount > 0 && (
-                <span
-                  className={cn(
-                    'px-1.5 py-0.2 rounded-full text-[10px] font-bold',
-                    view === 'web' ? 'bg-primary-foreground text-primary' : 'bg-primary/20 text-primary'
-                  )}
-                >
-                  {argumentCount}
-                </span>
-              )}
-            </button>
+
+            {openPopover === 'document' && (
+              <div className="absolute left-0 mt-2 w-56 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs">
+                {onRenameDocument && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onRenameDocument();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Rename</span>
+                  </button>
+                )}
+                {onToggleFavorite && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onToggleFavorite();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Star
+                      className={cn('w-3.5 h-3.5', isFavorite ? 'text-primary' : 'text-muted-foreground')}
+                      fill={isFavorite ? 'currentColor' : 'none'}
+                    />
+                    <span>{isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}</span>
+                  </button>
+                )}
+                {onManageTags && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onManageTags();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Tag className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Manage Tags ({tagCount})</span>
+                  </button>
+                )}
+                {onMoveDocument && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenPopover(null);
+                      onMoveDocument();
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <FolderInput className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Move House</span>
+                  </button>
+                )}
+                {onDeleteDocument && (
+                  <>
+                    {(onRenameDocument || onToggleFavorite || onManageTags || onMoveDocument) && (
+                      <div className="my-1 border-t border-border/60" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenPopover(null);
+                        onDeleteDocument();
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-rose-500 hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
-          {view === 'writing' && (
-            <div role="group" aria-label="Composition mode" className="flex flex-wrap gap-1 rounded-lg border border-border p-1">
-              {(['freeform', 'structured'] as const).map((v) => (
+          <div className="h-4 w-px bg-border/70 mx-0.5" />
+
+          {/* Writing Mode Popover Trigger */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenPopover(prev => (prev === 'mode' ? null : 'mode'))}
+              aria-expanded={openPopover === 'mode'}
+              aria-label="Writing Mode"
+              title="Switch between Freeform Writing and Structured Reasoning"
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'mode'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Writing Mode</span>
+            </button>
+
+            {openPopover === 'mode' && (
+              <div
+                role="menu"
+                aria-label="Writing Mode"
+                className="absolute left-0 mt-2 w-60 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs"
+              >
+                {(['freeform', 'structured'] as const).map((v) => {
+                  const active = mode === v;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      onClick={() => {
+                        updateMetadata(switchPhilosophyMode(metadata, v));
+                        setOpenPopover(null);
+                      }}
+                      className={cn(
+                        'w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors',
+                        active ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-muted/60'
+                      )}
+                    >
+                      <span>{v === 'freeform' ? 'Freeform Writing' : 'Structured Reasoning'}</span>
+                      {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="h-4 w-px bg-border/70 mx-0.5" />
+
+          {/* Word Count Popover Trigger */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenPopover(prev => (prev === 'stats' ? null : 'stats'))}
+              aria-expanded={openPopover === 'stats'}
+              aria-label="Word Count"
+              title="Words and blocks count"
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'stats'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Word Count</span>
+            </button>
+
+            {openPopover === 'stats' && (
+              <div className="absolute left-0 mt-2 w-48 rounded-xl border border-border bg-card shadow-2xl p-3 z-40 text-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Words</span>
+                  <span className="font-mono font-semibold text-foreground">{wordCount}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Blocks</span>
+                  <span className="font-mono font-semibold text-foreground">{paragraphs.length}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="h-4 w-px bg-border/70 mx-0.5" />
+
+          {/* Philosophy Tools Popover Trigger */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenPopover(prev => (prev === 'tools' ? null : 'tools'))}
+              aria-expanded={openPopover === 'tools'}
+              aria-label="Philosophy Tools"
+              title="Philosophy tools"
+              className={cn(
+                'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                openPopover === 'tools'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+              )}
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>Philosophy Tools</span>
+            </button>
+
+            {openPopover === 'tools' && (
+              <div className="absolute left-0 mt-2 w-60 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs">
                 <button
-                  key={v}
-                  aria-pressed={mode === v}
-                  onClick={() => updateMetadata(switchPhilosophyMode(metadata, v))}
+                  type="button"
+                  onClick={() => {
+                    setOpenPopover(null);
+                    setView('web');
+                  }}
                   className={cn(
-                    'px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-primary',
-                    mode === v ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground'
+                    'w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors',
+                    view === 'web'
+                      ? 'bg-primary/10 text-primary font-medium'
+                      : 'text-foreground hover:bg-muted/60'
                   )}
                 >
-                  {v === 'freeform' ? 'Freeform Writing' : 'Structured Reasoning'}
+                  <span className="flex items-center gap-2">
+                    <Network className="w-3.5 h-3.5 text-primary" />
+                    <span>Argument Web</span>
+                  </span>
+                  {argumentCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-primary/15 text-primary">
+                      {argumentCount}
+                    </span>
+                  )}
                 </button>
-              ))}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {toastMessage && (
-            <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5 animate-in fade-in">
-              <span>{toastMessage}</span>
-              <button
-                type="button"
-                onClick={() => setView('web')}
-                className="underline font-bold hover:text-emerald-700 dark:hover:text-emerald-300 ml-1 inline-flex items-center gap-0.5"
-              >
-                <span>Open Web</span>
-                <ExternalLink className="w-3 h-3" />
-              </button>
-            </div>
-          )}
-          {view === 'writing' && (
-            <span className="text-xs text-muted-foreground">
-              {wordCount} Words{structured ? ` · ${paragraphs.length} Blocks` : ''}
-            </span>
+        <div className="flex items-center gap-3 shrink-0">
+          {view === 'web' ? (
+            <button
+              type="button"
+              onClick={() => setView('writing')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 text-[11px] font-medium text-primary hover:bg-primary/25 transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span>Back to Writing</span>
+            </button>
+          ) : (
+            <>
+              {toastMessage && (
+                <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5 animate-in fade-in">
+                  <span>{toastMessage}</span>
+                  <button
+                    type="button"
+                    onClick={() => setView('web')}
+                    className="underline font-bold hover:text-emerald-700 dark:hover:text-emerald-300 ml-1 inline-flex items-center gap-0.5"
+                  >
+                    <span>Open Web</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+              {structured && (
+                <button
+                  type="button"
+                  onClick={() => setIsRolesGuideOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/80 bg-card/80 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:border-primary/40 hover:bg-muted/50 transition-colors whitespace-nowrap"
+                  title="Open Reasoning Roles Guide"
+                >
+                  <HelpCircle className="w-3 h-3 text-primary" />
+                  <span>Roles Guide</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -365,20 +630,6 @@ export const PhilosophyStudio: React.FC<PhilosophyStudioProps> = ({ document, on
               <p className="text-xs text-muted-foreground">
                 Your existing blocks stay separate so their roles and order are preserved. Write naturally within each block.
               </p>
-            )}
-
-            {structured && (
-              <details className="text-xs text-muted-foreground">
-                <summary className="cursor-pointer hover:text-primary w-fit">About reasoning roles</summary>
-                <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {Object.entries(CLASSIFICATIONS).map(([key, value]) => (
-                    <div key={key}>
-                      <dt className="font-semibold text-foreground">{value.label}</dt>
-                      <dd>{value.description}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </details>
             )}
 
             <div className={structured ? 'space-y-4' : 'space-y-2'}>
@@ -550,6 +801,61 @@ export const PhilosophyStudio: React.FC<PhilosophyStudioProps> = ({ document, on
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Reasoning Roles Guide Dialog */}
+      {isRolesGuideOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setIsRolesGuideOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reasoning Roles Guide"
+        >
+          <div
+            className="w-full max-w-xl max-h-[80vh] flex flex-col rounded-2xl border border-border bg-card text-card-foreground shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <HelpCircle className="w-4 h-4 text-primary shrink-0" />
+                <h2 className="text-sm font-semibold text-foreground truncate">
+                  Reasoning Roles Guide
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRolesGuideOpen(false)}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
+                aria-label="Close reasoning roles guide"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <dl className="grid gap-3 sm:grid-cols-2 text-xs">
+                {Object.entries(CLASSIFICATIONS).map(([key, value]) => (
+                  <div
+                    key={key}
+                    className="rounded-xl border border-border/70 bg-background/60 p-3 space-y-1"
+                  >
+                    <dt className="font-semibold text-foreground">{value.label}</dt>
+                    <dd className="text-muted-foreground leading-relaxed">{value.description}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="px-5 py-3 border-t border-border bg-muted/20 flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsRolesGuideOpen(false)}
+                className="px-3.5 py-1.5 rounded-lg border border-border bg-background text-xs font-medium text-foreground hover:bg-muted/60 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

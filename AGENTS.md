@@ -91,10 +91,12 @@ MetaCognition Notebook is a Tauri 2 desktop app (Rust backend + SQLite + local f
 4. **Concise Copy**: Avoid redundant helper banners, multi-sentence instructional callouts, and filler descriptions. Prefer crisp labels and tooltips.
 5. **Theme Consistency**: Use semantic Tailwind/CSS variable tokens (`bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `gold-*`, etc. from `src/index.css` and `tailwind.config.js`) rather than hardcoded one-off hex colors. Support both light and dark modes.
 
-### Poetry Studio & Global UI Conventions (Finalized)
+### Poetry Studio, Philosophy Studio & Global UI Conventions (Finalized)
 - **Top document header**: Single read-only bar — `[Toggle Sidebar] + [Badge] + Title` on the left; `Save` + status indicator on the right. No inline rename, favorite, tags pills, or `...` overflow menu in the header.
 - **Poetry toolbar**: Left-aligned popover menu group — **`Document`** (Rename, Add/Remove from Favorites, Manage Tags, Move House, Import/Export, Delete), **`Form & Font`** (poetic form + Serif/Sans/Mono), **`Word Count`** (stanzas/lines/words), **`Poem Tools`** (`Emotional Cipher`).
 - **Ciphered poem pill & Decode modal**: Contextual `Ciphered · <Key> | Decode →` pill sits on the far right of the Poetry toolbar row (never inside the title canvas) and opens the simplified `SimpleDecodeModal` (flat key selector without `<optgroup>` headers or placeholder option, no authoring tabs). Only genuinely ciphered poems display it; saving a decoded poem strips `cipher` metadata and the `cipher` tag so it saves as a plain unciphered poem.
+- **Philosophy toolbar**: Left-aligned popover menu group — **`Document`** (Rename, Add/Remove from Favorites, Manage Tags, Move House, Delete), **`Writing Mode`** (`Freeform Writing` / `Structured Reasoning`), **`Word Count`** (Words & Blocks), and **`Philosophy Tools`** (`Argument Web`).
+- **Philosophy contextual right pill & canvas**: Writing View is the default canvas (no inline `About reasoning roles` wall above blocks). In Structured Reasoning mode, a contextual **`? Roles Guide`** pill sits on the far right of the toolbar row (removed from both the canvas and `Philosophy Tools`); when inside `Argument Web`, a **`← Back to Writing`** pill sits in that same right-side slot.
 - **Sidebar & document list**: Global `Search` sits near the top of the left sidebar; `Help & Guide` lives inside `Settings` (alongside `General` and `Storage & Vault`); `Atmosphere` anchors in the bottom-left sidebar footer; `ALL DOCUMENTS` rows have no interactive favorite star button (only a small non-interactive filled gold star when favorited).
 
 ---
