@@ -45,7 +45,7 @@ export const LORE_CATEGORIES: CategoryInfo[] = [
     label: 'Cultures & History',
     singularLabel: 'Culture / History',
     description: 'Traditions, religions, eras, philosophies, and languages.',
-    defaultEntryType: 'concept',
+    defaultEntryType: 'culture',
   },
   {
     id: 'artifacts',

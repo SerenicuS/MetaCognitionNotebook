@@ -12,13 +12,11 @@ import type {
   LoreCategory,
 } from '@/types';
 import type { Plan, Thought } from '@/utils/thought';
-import { LORE_CATEGORIES, resolveChapterHistoricalContext, getCategoryForEntryType } from '@/utils/universe';
+import { LORE_CATEGORIES, resolveChapterHistoricalContext } from '@/utils/universe';
 import { WebOfThought } from './WebOfThought';
 import { UniverseSelector } from './lorebook/UniverseSelector';
 import { UniverseDashboard } from './lorebook/UniverseDashboard';
 import { EntityGuidedFields } from './lorebook/EntityGuidedFields';
-import { EntityRelationshipsCard } from './lorebook/EntityRelationshipsCard';
-import { HistoricalEntityStatesCard } from './lorebook/HistoricalEntityStatesCard';
 import {
   FileDown,
   Compass,
@@ -78,6 +76,7 @@ interface LorebookStudioProps {
     metadataJson?: string,
     options?: { isMetadataOnly?: boolean }
   ) => Promise<void>;
+  onDeleteDocument?: (id: string) => Promise<void>;
   onOpenCreateModal?: (options?: {
     universeId?: string;
     entryType?: LorebookEntryType | 'book';
@@ -147,6 +146,7 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
   onOpenDocument,
   onCreateDocument,
   onSaveDocument,
+  onDeleteDocument,
   onOpenCreateModal,
   plan: propPlan,
   onMoveUniverse,
@@ -342,7 +342,11 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
   };
 
   // Direct entity creation within active universe
-  const handleCreateEntity = async (category: LoreCategory, defaultTitle?: string) => {
+  const handleCreateEntity = async (
+    category: LoreCategory,
+    defaultTitle?: string,
+    options?: { canonStatus?: LorebookMetadata['canon_status']; tags?: string[] }
+  ) => {
     if (!onCreateDocument) return;
     let currentUniverse;
     try {
@@ -384,7 +388,7 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
       universe: currentUniverse.name,
       universe_id: currentUniverse.id,
       entry_type: defaultEntryType,
-      canon_status: 'canon',
+      canon_status: options?.canonStatus || 'canon',
       attributes: [],
     };
 
@@ -395,7 +399,7 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
       title,
       initialContent,
       JSON.stringify(initialMetadata),
-      []
+      options?.tags || []
     );
   };
 
@@ -466,7 +470,7 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
         onMoveUniverse={onMoveUniverse} onRequestBackup={onRequestBackup} universeId={activeUniverseId!}
         plan={plan} documents={allDocuments} onSaveThought={handleSaveThought}
         onOpenDocument={id => onOpenDocument?.(id)} onCreateEntity={handleCreateEntity} onCreateChapter={handleCreateChapter}
-        onSaveDocument={onSaveDocument} onOpenCreateModal={onOpenCreateModal}
+        onSaveDocument={onSaveDocument} onDeleteDocument={onDeleteDocument} onOpenCreateModal={onOpenCreateModal}
         onSwitchUniverse={() => onScopeChange(ALL_UNIVERSES)} onSelectUniverse={selectUniverse}
         onRefreshLibrary={onRefreshLibrary} onOpenImportedUniverse={onOpenImportedUniverse}
         onFlushSave={onManualSave ? async () => await onManualSave() !== false : undefined}
@@ -684,41 +688,6 @@ export const LorebookStudio: React.FC<LorebookStudioProps> = ({
               }
             }}
           />
-
-          {/* HISTORICAL ENTITY LIVING STATES CARD */}
-          {metadata.entry_type !== 'chapter' && resolvedUniverse?.id && (
-            <HistoricalEntityStatesCard
-              key={`historical:${document.metadata.id}`}
-              documentId={document.metadata.id}
-              universeId={resolvedUniverse.id}
-              plan={plan}
-              allDocuments={allDocuments}
-              category={getCategoryForEntryType(metadata.entry_type)}
-              readOnly={activeTab === 'preview'}
-              onSaveThought={handleSaveThought}
-            />
-          )}
-
-          {/* IN-CONTEXT RELATIONSHIPS CARD */}
-          {metadata.entry_type !== 'chapter' && (
-            <EntityRelationshipsCard
-              key={`relationships:${document.metadata.id}`}
-              documentId={document.metadata.id}
-              plan={plan}
-              onSaveThought={handleSaveThought}
-              availableEntities={allDocuments.filter(
-                (d) =>
-                  d.doc_type === 'lorebook' &&
-                  !d.metadata_json?.includes('"_web_of_thought"')
-              )}
-              allDocuments={allDocuments}
-              onNavigateToEntity={(id) => {
-                if (onOpenDocument) onOpenDocument(id);
-              }}
-              universeId={resolvedUniverse?.id}
-              readOnly={activeTab === 'preview'}
-            />
-          )}
 
           {/* Quick Facts / Attributes Panel */}
           {metadata.entry_type !== 'chapter' && (

@@ -312,6 +312,13 @@ export interface RuleFields {
   consequences?: string;
 }
 
+export interface CultureFields {
+  traditions?: string;
+  social_structure?: string;
+  language?: string;
+  beliefs?: string;
+}
+
 export interface LorebookMetadata {
   universe?: string;
   universe_id?: string;
@@ -327,6 +334,7 @@ export interface LorebookMetadata {
   location_fields?: LocationFields;
   faction_fields?: FactionFields;
   rule_fields?: RuleFields;
+  culture_fields?: CultureFields;
   artifact_fields?: ArtifactFields;
   event_fields?: EventFields;
   echo_references?: import('@/components/echo/types').EchoPersistentReference[];

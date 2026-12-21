@@ -58,11 +58,10 @@ test('Hotfix: Web of Thought Empty-State & Historical Milestone Creation', async
   // --------------------------------------------------------------------------
   // Test 1: Empty Universe first-milestone creation
   // --------------------------------------------------------------------------
-  await t.test('1. Empty Universe renders "Create First Historical Event" button and allows creating first milestone', () => {
+  await t.test('1. Empty Universe points to Universe Timeline instead of duplicating milestone creation', () => {
     const plan = createEmptyPlan();
     assert.equal(timeline(plan, UNIVERSE_ID, null, null).length, 0);
 
-    let modalOpened = false;
     const markup = renderToStaticMarkup(
       React.createElement(UniverseStateExplorer, {
         universeId: UNIVERSE_ID,
@@ -70,16 +69,15 @@ test('Hotfix: Web of Thought Empty-State & Historical Milestone Creation', async
         plan,
         documents: allDocuments,
         onOpenDocument: () => {},
+        onOpenTimeline: () => {},
         onCreateEntity: () => {},
-        onCreateMilestone: () => {
-          modalOpened = true;
-        },
       })
     );
 
-    // Verify empty state is rendered
-    assert.ok(markup.includes('No Historical Milestones in Eryndor Realm'));
-    assert.ok(markup.includes('Create First Historical Event'));
+    // Verify empty state directs users to Universe Timeline
+    assert.ok(markup.includes('No Universe Milestones Yet'));
+    assert.ok(markup.includes('Create milestones in Universe Timeline'));
+    assert.ok(markup.includes('Go to Universe Timeline'));
   });
 
   // --------------------------------------------------------------------------

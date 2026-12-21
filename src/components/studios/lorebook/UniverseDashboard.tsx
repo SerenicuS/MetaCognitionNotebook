@@ -4,8 +4,8 @@ import { UniverseOverview } from './UniverseOverview';
 import {UniverseSafety} from './UniverseSafety';
 import {RelationshipFeedback,useRelationshipUndo} from './RelationshipFeedback';
 import {requireSaved} from '@/utils/relationships';
-import React, { useState, useEffect } from 'react';
-import type { DocumentMetadata, LoreCategory, LorebookEntryType } from '@/types';
+import React, { useState, useEffect, useRef } from 'react';
+import type { CanonStatus, DocumentMetadata, LoreCategory, LorebookEntryType } from '@/types';
 import type { Continuity, Plan, Thought } from '@/utils/thought';
 import {
   newNode,
@@ -46,7 +46,9 @@ import {
   FolderArchive,
   FolderInput,
   Trash2,
-  Package,
+  Edit2,
+  Download,
+  Upload,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
@@ -64,9 +66,14 @@ interface UniverseDashboardProps {
     acknowledge: (result: Thought) => void
   ) => Promise<boolean>;
   onOpenDocument: (docId: string) => void;
-  onCreateEntity: (category: LoreCategory, defaultTitle?: string) => void;
+  onCreateEntity: (
+    category: LoreCategory,
+    defaultTitle?: string,
+    options?: { canonStatus?: CanonStatus; tags?: string[] }
+  ) => Promise<void> | void;
   onCreateChapter: (bookId: string, chapterTitle: string, order: number) => Promise<void>;
   onSaveDocument?: (id: string, content?: string, title?: string, tags?: string[], metadataJson?: string, options?: { isMetadataOnly?: boolean }) => Promise<void>;
+  onDeleteDocument?: (id: string) => Promise<void>;
   onSwitchUniverse: () => void;
   onOpenUnassigned?: () => void;
   onOpenCreateModal?: (options?: {
@@ -105,9 +112,9 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
   onCreateEntity,
   onCreateChapter,
   onSaveDocument,
+  onDeleteDocument,
   onSwitchUniverse,
   onOpenUnassigned,
-  onOpenCreateModal,
   onMoveUniverse,
   onFlushSave,
   onSelectUniverse,
@@ -118,6 +125,37 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
   const [isPortableModalOpen, setIsPortableModalOpen] = useState(false);
   const [portableModalTab, setPortableModalTab] = useState<'export' | 'import'>('export');
   const [isPublicationModalOpen, setIsPublicationModalOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'universe' | 'create_entity' | null>(null);
+  const [isEditingOverview, setIsEditingOverview] = useState(false);
+  const menuBarRef = useRef<HTMLDivElement>(null);
+  const createEntityRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const inMenuBar = menuBarRef.current?.contains(target) ?? false;
+      const inCreateEntity = createEntityRef.current?.contains(target) ?? false;
+      if (!inMenuBar && !inCreateEntity) {
+        setOpenMenu(null);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenu(null);
+    };
+    window.document.addEventListener('mousedown', handleOutside);
+    window.document.addEventListener('keydown', handleEscape);
+    return () => {
+      window.document.removeEventListener('mousedown', handleOutside);
+      window.document.removeEventListener('keydown', handleEscape);
+    };
+  }, [openMenu]);
+
+  useEffect(() => {
+    setIsEditingOverview(false);
+    setIsCreatingBook(false);
+    setCreatingEntity(null);
+  }, [universeId]);
   const [activeTab, setActiveTab] = useState<
     'overview' | 'worldbuilding' | 'books' | 'timeline' | 'relationships' | 'web_of_thought'
   >('overview');
@@ -184,6 +222,16 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
   const [newBookDesc, setNewBookDesc] = useState('');
   const [newBookContinuity, setNewBookContinuity] = useState<Continuity>('standalone');
   const [bookCreating, setBookCreating] = useState(false);
+
+  // Scoped Entity Creation inline state
+  const [creatingEntity, setCreatingEntity] = useState<{
+    category: LoreCategory;
+    label: string;
+  } | null>(null);
+  const [newEntityName, setNewEntityName] = useState('');
+  const [newEntityCanonStatus, setNewEntityCanonStatus] = useState<CanonStatus>('canon');
+  const [newEntityTags, setNewEntityTags] = useState('');
+  const [entityCreating, setEntityCreating] = useState(false);
 
   // Universe Timeline Milestone modal
   const [isAddingHistoryNode, setIsAddingHistoryNode] = useState(false);
@@ -386,22 +434,45 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
     return doc?.title || `Entity #${id.slice(0, 6)}`;
   };
 
+  const handleCreateScopedEntity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!creatingEntity) return;
+    const cleanName = newEntityName.trim();
+    if (!cleanName) return;
+
+    const tags = newEntityTags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    setEntityCreating(true);
+    try {
+      await onCreateEntity(creatingEntity.category, cleanName, {
+        canonStatus: newEntityCanonStatus,
+        tags,
+      });
+      setNewEntityName('');
+      setNewEntityCanonStatus('canon');
+      setNewEntityTags('');
+      setCreatingEntity(null);
+    } catch (err) {
+      console.error('Failed to create entity:', err);
+    } finally {
+      setEntityCreating(false);
+    }
+  };
+
   return (
-    <div className="flex-1 h-full overflow-y-auto p-8 max-w-6xl mx-auto space-y-6">
+    <div className="flex-1 w-full h-full overflow-y-auto">
+      <div className="w-full max-w-6xl mx-auto p-8 space-y-6">
       {/* UNIVERSE HEADER */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/80 pb-6">
+      <div className="space-y-3 border-b border-border/80 pb-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
             <Globe className="w-3.5 h-3.5 text-primary" />
             <span>Universe</span>
             <span>/</span>
-            <button
-              type="button"
-              onClick={onSwitchUniverse}
-              className="hover:text-foreground underline decoration-dotted"
-            >
-              Switch Universe
-            </button>
+            <span className="text-foreground/80">{universe.name}</span>
             {onOpenUnassigned && plan && unassignedDocs.length > 0 && (
               <>
                 <span>/</span>
@@ -419,99 +490,99 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
           <h1 className="text-3xl font-serif font-bold text-foreground tracking-wide">
             {universe.name}
           </h1>
-
         </div>
 
-        {/* QUICK CREATION ACTION BUTTONS */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button disabled={!!universe.archived}
-            type="button"
-            onClick={() => {
-              if (onOpenCreateModal) {
-                onOpenCreateModal({ universeId, entryType: 'character', action: 'add_to_universe' });
-              } else {
-                onCreateEntity('characters');
-              }
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors shadow-sm"
-          >
-            <Users className="w-3.5 h-3.5" />
-            + Add Character
-          </button>
-          <button disabled={!!universe.archived}
-            type="button"
-            onClick={() => {
-              if (onOpenCreateModal) {
-                onOpenCreateModal({ universeId, entryType: 'location', action: 'add_to_universe' });
-              } else {
-                onCreateEntity('locations');
-              }
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium hover:bg-muted/40 transition-colors"
-          >
-            <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-            + Add Location
-          </button>
-          <button disabled={!!universe.archived}
-            type="button"
-            onClick={() => {
-              if (onOpenCreateModal) {
-                onOpenCreateModal({ universeId, entryType: 'faction', action: 'add_to_universe' });
-              } else {
-                onCreateEntity('factions');
-              }
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium hover:bg-muted/40 transition-colors"
-          >
-            <Shield className="w-3.5 h-3.5 text-amber-400" />
-            + Add Faction
-          </button>
-          <button disabled={!!universe.archived}
-            type="button"
-            onClick={() => {
-              if (onOpenCreateModal) {
-                onOpenCreateModal({ universeId, entryType: 'book', action: 'add_to_universe' });
-              } else {
-                setIsCreatingBook(true);
-              }
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium hover:bg-muted/40 transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-sky-400" />
-            + Add Book
-          </button>
-          {onMoveUniverse && (
-            <button
-              type="button"
-              onClick={() => onMoveUniverse(universeId)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium hover:bg-muted/40 transition-colors text-muted-foreground hover:text-foreground"
-              title="Move Universe to another House"
-            >
-              <FolderInput className="w-3.5 h-3.5 text-primary" />
-              Move Universe
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setPortableModalTab('export');
-              setIsPortableModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-medium hover:bg-muted/40 transition-colors text-foreground"
-            title="Export or Import Portable Universe (.mcuniverse) archive"
-          >
-            <Package className="w-3.5 h-3.5 text-primary" />
-            Archive (.mcuniverse)
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsPublicationModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primary/40 bg-primary/10 text-xs font-medium hover:bg-primary/20 transition-colors text-primary font-semibold"
-            title="Publish reader-facing encyclopedia in Markdown (.md) or PDF (.pdf)"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            Publish Lorebook
-          </button>
+        {/* Left-Aligned Menu Bar: Universe */}
+        <div ref={menuBarRef} className="flex items-center justify-start">
+          <div className="inline-flex items-center gap-0.5 rounded-xl border border-border/70 bg-card/80 p-1 shadow-xs">
+            {/* Universe Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenMenu(prev => (prev === 'universe' ? null : 'universe'))}
+                aria-expanded={openMenu === 'universe'}
+                aria-label="Universe menu"
+                title="Edit overview, move, export, import, or publish universe"
+                className={cn(
+                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap',
+                  openMenu === 'universe'
+                    ? 'bg-accent text-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                )}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>Universe</span>
+              </button>
+
+              {openMenu === 'universe' && (
+                <div className="absolute left-0 mt-2 w-64 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs">
+                  {onSaveThought && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        setActiveTab('overview');
+                        setIsEditingOverview(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                    >
+                      <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>Edit Overview</span>
+                    </button>
+                  )}
+                  {onMoveUniverse && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onMoveUniverse(universeId);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                    >
+                      <FolderInput className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>Move Universe</span>
+                    </button>
+                  )}
+                  <div className="my-1 border-t border-border/60" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setPortableModalTab('export');
+                      setIsPortableModalOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Export Universe (.mcuniverse)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setPortableModalTab('import');
+                      setIsPortableModalOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Import Universe</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      setIsPublicationModalOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-primary" />
+                    <span>Publish Lorebook (.md / .pdf)</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -597,7 +668,14 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
       {/* ======================================================== */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          <UniverseOverview key={universe.id} universe={universe} revision={plan!.revision} save={onSaveThought}/>
+          <UniverseOverview
+            key={universe.id}
+            universe={universe}
+            revision={plan!.revision}
+            save={onSaveThought}
+            editing={isEditingOverview}
+            onEditingChange={setIsEditingOverview}
+          />
           {/* STATS OVERVIEW CARDS */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div
@@ -654,60 +732,6 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
             </div>
           </div>
 
-          {/* DISTRIBUTION & PUBLICATION WORKFLOW CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border border-border/80 rounded-2xl p-5 bg-card/40">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Package className="w-4 h-4 text-primary" />
-                <h3 className="text-xs font-serif font-bold text-foreground">Portable Universe (.mcuniverse)</h3>
-              </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Full-fidelity application data package. Preserves complete worldbuilding lore, Books, chapters, Web of Thought history, and alternate continuities. Used for durable backups and moving universes between Houses and notebooks.
-              </p>
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPortableModalTab('export');
-                    setIsPortableModalOpen(true);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-                >
-                  Export Universe
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPortableModalTab('import');
-                    setIsPortableModalOpen(true);
-                  }}
-                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-medium hover:bg-muted/40 transition-colors text-foreground"
-                >
-                  Import Universe
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2 border-t sm:border-t-0 sm:border-l border-border/60 pt-4 sm:pt-0 sm:pl-5">
-              <div className="flex items-center gap-2">
-                <Share2 className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-xs font-serif font-bold text-foreground">Reader Publication (.md / .pdf)</h3>
-              </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Reader-facing encyclopedia export. Strips internal IDs, private author notes, and planning metadata. Includes spoiler thresholds, faction hierarchies, and optional excerpts. <em>Note: A published Lorebook cannot be imported as a Universe backup.</em>
-              </p>
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsPublicationModalOpen(true)}
-                  className="px-3 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs font-medium hover:bg-emerald-500/20 transition-colors"
-                >
-                  Publish Encyclopedia (.md / .pdf)
-                </button>
-              </div>
-            </div>
-          </div>
-
           {/* CATEGORIES GRID */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -723,8 +747,8 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              {LORE_CATEGORIES.map((cat) => {
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+              {LORE_CATEGORIES.filter((cat) => cat.id !== 'events' && cat.id !== 'other').map((cat) => {
                 const Icon = CATEGORY_ICONS[cat.id];
                 const count = universeDocs.filter((d) => {
                   const meta = parseLoreMetadata(d);
@@ -751,38 +775,6 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
                         {cat.label}
                       </div>
                     </div>
-
-                    <button disabled={!!universe.archived}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (onOpenCreateModal) {
-                          const entryType: any =
-                            cat.id === 'characters'
-                              ? 'character'
-                              : cat.id === 'locations'
-                              ? 'location'
-                              : cat.id === 'factions'
-                              ? 'faction'
-                              : cat.id === 'rules'
-                              ? 'rule'
-                              : cat.id === 'cultures'
-                              ? 'culture'
-                              : cat.id === 'artifacts'
-                              ? 'artifact'
-                              : cat.id === 'events'
-                              ? 'event'
-                              : 'other';
-                          onOpenCreateModal({ universeId, entryType, action: 'add_to_universe' });
-                        } else {
-                          onCreateEntity(cat.id);
-                        }
-                      }}
-                      className="mt-3 text-[11px] text-primary/80 hover:text-primary inline-flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" />
-                      Add {cat.singularLabel}
-                    </button>
                   </div>
                 );
               })}
@@ -793,20 +785,20 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
           <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-serif font-bold text-foreground">Books &amp; Stories</h2>
-              <button disabled={!!universe.archived}
-                type="button"
-                onClick={() => {
-                  if (onOpenCreateModal) {
-                    onOpenCreateModal({ universeId, entryType: 'book', action: 'add_to_universe' });
-                  } else {
+              {books.length > 0 && (
+                <button
+                  disabled={!!universe.archived}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('books');
                     setIsCreatingBook(true);
-                  }
-                }}
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                New Book
-              </button>
+                  }}
+                  className="text-xs text-primary hover:underline flex items-center gap-1 disabled:opacity-40"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  New Book
+                </button>
+              )}
             </div>
 
             {books.length === 0 ? (
@@ -816,16 +808,14 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
                 <p className="text-muted-foreground max-w-xs mx-auto">
                   Create a Book to begin writing stories and chapters set within {universe.name}.
                 </p>
-                <button disabled={!!universe.archived}
+                <button
+                  disabled={!!universe.archived}
                   type="button"
                   onClick={() => {
-                    if (onOpenCreateModal) {
-                      onOpenCreateModal({ universeId, entryType: 'book', action: 'add_to_universe' });
-                    } else {
-                      setIsCreatingBook(true);
-                    }
+                    setActiveTab('books');
+                    setIsCreatingBook(true);
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-gold-hover transition-colors inline-block mt-2"
+                  className="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-gold-hover transition-colors inline-block mt-2 disabled:opacity-40"
                 >
                   Create First Book
                 </button>
@@ -860,108 +850,218 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
               </div>
             )}
           </div>
+          {plan && (
+            <UniverseSafety
+              key={universeId}
+              plan={plan}
+              universeId={universeId}
+              documents={documents}
+              save={onSaveThought}
+              onBackup={onRequestBackup}
+            />
+          )}
         </div>
       )}
 
       {/* ======================================================== */}
       {/* 2. WORLDBUILDING VIEW */}
       {/* ======================================================== */}
-      {activeTab === 'worldbuilding' && (
-        <div className="space-y-4">
-          {/* SEARCH & CATEGORY BAR */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search entities in this universe..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            </div>
-
-            <div className="flex items-center gap-1 overflow-x-auto text-xs pb-1 sm:pb-0">
-              <button
-                type="button"
-                onClick={() => setSelectedCategoryFilter('all')}
+      {activeTab === 'worldbuilding' && (() => {
+        const createEntityMenu = (alignRight: boolean) => (
+          <div className="relative inline-block" ref={createEntityRef}>
+            <button
+              type="button"
+              disabled={!!universe.archived}
+              onClick={() => setOpenMenu(prev => (prev === 'create_entity' ? null : 'create_entity'))}
+              aria-expanded={openMenu === 'create_entity'}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors disabled:opacity-40 whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Entity</span>
+            </button>
+            {openMenu === 'create_entity' && (
+              <div
                 className={cn(
-                  'px-2.5 py-1 rounded-lg transition-colors shrink-0',
-                  selectedCategoryFilter === 'all'
-                    ? 'bg-primary text-primary-foreground font-medium'
-                    : 'text-muted-foreground hover:bg-muted/40'
+                  'absolute mt-2 w-56 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs text-left',
+                  alignRight ? 'right-0' : 'left-1/2 -translate-x-1/2'
                 )}
               >
-                All ({universeDocs.length})
-              </button>
-              {LORE_CATEGORIES.map((cat) => {
-                const count = universeDocs.filter((d) => {
-                  const meta = parseLoreMetadata(d);
-                  return getCategoryForEntryType(meta.entry_type) === cat.id;
-                }).length;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategoryFilter(cat.id)}
-                    className={cn(
-                      'px-2.5 py-1 rounded-lg transition-colors shrink-0',
-                      selectedCategoryFilter === cat.id
-                        ? 'bg-primary text-primary-foreground font-medium'
-                        : 'text-muted-foreground hover:bg-muted/40'
-                    )}
-                  >
-                    {cat.label} ({count})
-                  </button>
-                );
-              })}
-            </div>
+                {([
+                  { entryType: 'character', category: 'characters', label: 'Character', icon: Users },
+                  { entryType: 'location', category: 'locations', label: 'Location', icon: MapPin },
+                  { entryType: 'faction', category: 'factions', label: 'Faction / Nation', icon: Shield },
+                  { entryType: 'rule', category: 'rules', label: 'World Rule / System', icon: Sparkles },
+                  { entryType: 'culture', category: 'cultures', label: 'Culture / History', icon: Compass },
+                  { entryType: 'artifact', category: 'artifacts', label: 'Item / Artifact', icon: Sword },
+                ] as const).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.entryType}
+                      type="button"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        setNewEntityName('');
+                        setNewEntityCanonStatus('canon');
+                        setNewEntityTags('');
+                        setCreatingEntity({ category: item.category, label: item.label });
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                    >
+                      <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
+        );
+
+        return (
+        <div className="space-y-4">
+          <p className="text-xs text-muted-foreground">
+            Static baseline definitions shared by the Universe Timeline and Books &amp; Stories.
+          </p>
+          {/* SEARCH & CATEGORY BAR */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
+                <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search entities in this universe..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-background border border-border text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="flex items-center flex-wrap gap-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryFilter('all')}
+                  className={cn(
+                    'px-2.5 py-1 rounded-lg transition-colors shrink-0',
+                    selectedCategoryFilter === 'all'
+                      ? 'bg-primary text-primary-foreground font-medium'
+                      : 'text-muted-foreground hover:bg-muted/40'
+                  )}
+                >
+                  All ({universeDocs.length})
+                </button>
+                {LORE_CATEGORIES.filter((cat) => cat.id !== 'events' && cat.id !== 'other').map((cat) => {
+                  const count = universeDocs.filter((d) => {
+                    const meta = parseLoreMetadata(d);
+                    return getCategoryForEntryType(meta.entry_type) === cat.id;
+                  }).length;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategoryFilter(cat.id)}
+                      className={cn(
+                        'px-2.5 py-1 rounded-lg transition-colors shrink-0',
+                        selectedCategoryFilter === cat.id
+                          ? 'bg-primary text-primary-foreground font-medium'
+                          : 'text-muted-foreground hover:bg-muted/40'
+                      )}
+                    >
+                      {cat.label} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {filteredEntities.length > 0 && createEntityMenu(true)}
+          </div>
+
+          {/* INLINE SCOPED ENTITY CREATION FORM */}
+          {creatingEntity && (
+            <form
+              onSubmit={handleCreateScopedEntity}
+              className="p-4 rounded-xl border border-primary/40 bg-card space-y-3 text-xs"
+            >
+              <div className="font-semibold text-foreground">
+                Create {creatingEntity.label} in {universe.name}:
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-muted-foreground mb-1">
+                    {creatingEntity.label} Name <span className="text-primary">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={newEntityName}
+                    onChange={(e) => setNewEntityName(e.target.value)}
+                    placeholder={`Enter ${creatingEntity.label.toLowerCase()} name...`}
+                    className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-muted-foreground mb-1">
+                    Canon Status (Optional)
+                  </label>
+                  <select
+                    value={newEntityCanonStatus}
+                    onChange={(e) => setNewEntityCanonStatus(e.target.value as CanonStatus)}
+                    className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="canon">Canon</option>
+                    <option value="draft">Draft</option>
+                    <option value="speculative">Speculative</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-muted-foreground mb-1">
+                    Tags (Optional, comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={newEntityTags}
+                    onChange={(e) => setNewEntityTags(e.target.value)}
+                    placeholder="e.g. protagonist, royal, north"
+                    className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setCreatingEntity(null)}
+                  className="px-3.5 py-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted/40 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={entityCreating || !newEntityName.trim()}
+                  className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-gold-hover transition-colors disabled:opacity-40"
+                >
+                  {entityCreating ? 'Creating...' : `Create ${creatingEntity.label}`}
+                </button>
+              </div>
+            </form>
+          )}
 
           {/* ENTITIES LIST */}
           {filteredEntities.length === 0 ? (
-            <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
-              <Layers className="w-7 h-7 mx-auto text-muted-foreground/60" />
-              <div className="text-sm font-serif font-semibold text-foreground">
-                No entities found
+            !creatingEntity && (
+              <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
+                <Layers className="w-7 h-7 mx-auto text-muted-foreground/60" />
+                <div className="text-sm font-serif font-semibold text-foreground">
+                  No entities found
+                </div>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  {selectedCategoryFilter === 'all'
+                    ? `Begin worldbuilding in ${universe.name} by creating characters, locations, or factions.`
+                    : `No ${selectedCategoryFilter} created in this universe yet.`}
+                </p>
+                <div className="pt-1">{createEntityMenu(false)}</div>
               </div>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                {selectedCategoryFilter === 'all'
-                  ? `Begin worldbuilding in ${universe.name} by creating characters, locations, or factions.`
-                  : `No ${selectedCategoryFilter} created in this universe yet.`}
-              </p>
-              <button disabled={!!universe.archived}
-                type="button"
-                onClick={() => {
-                  if (onOpenCreateModal) {
-                    const filter = selectedCategoryFilter === 'all' ? 'characters' : selectedCategoryFilter;
-                    const entryType: any =
-                      filter === 'characters'
-                        ? 'character'
-                        : filter === 'locations'
-                        ? 'location'
-                        : filter === 'factions'
-                        ? 'faction'
-                        : filter === 'rules'
-                        ? 'rule'
-                        : filter === 'cultures'
-                        ? 'culture'
-                        : filter === 'artifacts'
-                        ? 'artifact'
-                        : filter === 'events'
-                        ? 'event'
-                        : 'other';
-                    onOpenCreateModal({ universeId, entryType, action: 'add_to_universe' });
-                  } else {
-                    onCreateEntity(selectedCategoryFilter === 'all' ? 'characters' : selectedCategoryFilter);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add Entity Now
-              </button>
-            </div>
+            )
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
               {filteredEntities.map((doc) => {
@@ -1002,9 +1102,27 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
 
                     <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground">
                       <span>{new Date(doc.updated_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                      <span className="text-primary group-hover:underline inline-flex items-center gap-1">
-                        Open <ExternalLink className="w-3 h-3" />
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-primary group-hover:underline inline-flex items-center gap-1">
+                          Open <ExternalLink className="w-3 h-3" />
+                        </span>
+                        {onDeleteDocument && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (window.confirm(`Archive "${doc.title}" to Backups?`)) {
+                                void onDeleteDocument(doc.id);
+                              }
+                            }}
+                            className="p-1 rounded text-muted-foreground/70 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                            title={`Delete ${doc.title}`}
+                            aria-label={`Delete ${doc.title}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -1012,62 +1130,126 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* ======================================================== */}
       {/* 3. BOOKS VIEW */}
       {/* ======================================================== */}
       {activeTab === 'books' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-serif font-bold text-foreground">
                 Books &amp; Narrative Stories
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Books group narrative chapters and story timelines inside this Universe.
+                Stories and spinoffs that continue, expand, or diverge from the Universe Timeline.
               </p>
             </div>
-            <button disabled={!!universe.archived}
-              type="button"
-              onClick={() => {
-                if (onOpenCreateModal) {
-                  onOpenCreateModal({ universeId, entryType: 'book', action: 'add_to_universe' });
-                } else {
-                  setIsCreatingBook(true);
-                }
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              New Book
-            </button>
-          </div>
-
-          {books.length === 0 ? (
-            <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
-              <BookOpen className="w-8 h-8 mx-auto text-muted-foreground/60" />
-              <div className="text-sm font-serif font-semibold text-foreground">
-                No books in {universe.name}
-              </div>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Create a Book to begin writing stories and chapters set within this world.
-              </p>
-              <button disabled={!!universe.archived}
+            {books.length > 0 && !isCreatingBook && (
+              <button
                 type="button"
-                onClick={() => {
-                  if (onOpenCreateModal) {
-                    onOpenCreateModal({ universeId, entryType: 'book', action: 'add_to_universe' });
-                  } else {
-                    setIsCreatingBook(true);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
+                disabled={!!universe.archived}
+                onClick={() => setIsCreatingBook(true)}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors disabled:opacity-40 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Create Book
               </button>
-            </div>
+            )}
+          </div>
+
+          {/* INLINE SCOPED BOOK CREATION FORM */}
+          {isCreatingBook && (
+            <form
+              onSubmit={handleCreateBook}
+              className="p-4 rounded-xl border border-primary/40 bg-card space-y-3 text-xs"
+            >
+              <div className="font-semibold text-foreground">
+                Create Book in {universe.name}:
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-muted-foreground mb-1">
+                    Book Title <span className="text-primary">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={newBookTitle}
+                    onChange={(e) => setNewBookTitle(e.target.value)}
+                    placeholder="e.g. The Fall of Eryndor, Book I"
+                    className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-muted-foreground mb-1">
+                    Continuity Classification
+                  </label>
+                  <select
+                    value={newBookContinuity}
+                    onChange={(e) => setNewBookContinuity(e.target.value as Continuity)}
+                    className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="canonical">Canonical (Official Universe History)</option>
+                    <option value="alternate">Alternate (What-If Timeline)</option>
+                    <option value="standalone">Standalone (Independent Story)</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-muted-foreground mb-1">
+                    Premise / Synopsis (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={newBookDesc}
+                    onChange={(e) => setNewBookDesc(e.target.value)}
+                    placeholder="A brief overview of the plot or conflict."
+                    className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsCreatingBook(false)}
+                  className="px-3.5 py-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted/40 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={bookCreating || !newBookTitle.trim()}
+                  className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-gold-hover transition-colors disabled:opacity-40"
+                >
+                  {bookCreating ? 'Creating...' : 'Create Book'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {books.length === 0 ? (
+            !isCreatingBook && (
+              <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
+                <BookOpen className="w-8 h-8 mx-auto text-muted-foreground/60" />
+                <div className="text-sm font-serif font-semibold text-foreground">
+                  No books in {universe.name}
+                </div>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  Create a Book to begin writing stories and chapters set within this world.
+                </p>
+                <button
+                  type="button"
+                  disabled={!!universe.archived}
+                  onClick={() => setIsCreatingBook(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors disabled:opacity-40"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Create Book
+                </button>
+              </div>
+            )
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {books.map((b) => (
@@ -1159,20 +1341,20 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
       {/* ======================================================== */}
       {activeTab === 'timeline' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-serif font-bold text-foreground">
                 Universe Shared Timeline
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Official historical events, cataclysms, and milestones across the entire world.
+                Canonical history from the universe&apos;s beginning to the present. Books &amp; Stories branch from or continue this timeline.
               </p>
             </div>
-            {onSaveThought && (
+            {onSaveThought && universeTimeline.length > 0 && (
               <button
                 type="button"
                 onClick={() => setIsAddingHistoryNode(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Historical Event
@@ -1241,26 +1423,28 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
 
           {/* TIMELINE LIST */}
           {universeTimeline.length === 0 ? (
-            <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
-              <Calendar className="w-8 h-8 mx-auto text-muted-foreground/60" />
-              <div className="text-sm font-serif font-semibold text-foreground">
-                No historical events recorded
+            !isAddingHistoryNode && (
+              <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
+                <Calendar className="w-8 h-8 mx-auto text-muted-foreground/60" />
+                <div className="text-sm font-serif font-semibold text-foreground">
+                  No historical events recorded
+                </div>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  Shared historical events mark ancient eras, wars, and world-changing moments that every
+                  book in this Universe references.
+                </p>
+                {onSaveThought && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingHistoryNode(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Historical Event
+                  </button>
+                )}
               </div>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Shared historical events mark ancient eras, wars, and world-changing moments that every
-                book in this Universe references.
-              </p>
-              {onSaveThought && (
-                <button
-                  type="button"
-                  onClick={() => setIsAddingHistoryNode(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add First Historical Event
-                </button>
-              )}
-            </div>
+            )
           ) : (
             <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-border/60">
               {universeTimeline.map((node) => (
@@ -1371,6 +1555,7 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
               houses={houses}
               onSaveThought={onSaveThought}
               onOpenDocument={onOpenDocument}
+              onOpenTimeline={() => setActiveTab('timeline')}
               onCreateEntity={onCreateEntity}
               onSaveDocument={onSaveDocument}
               onOpenBook={handleSelectBook}
@@ -1561,88 +1746,6 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
         </div>
       )}
 
-      {plan&&<UniverseSafety key={universeId} plan={plan} universeId={universeId} documents={documents} save={onSaveThought} onBackup={onRequestBackup}/>}
-
-      {/* CREATE BOOK MODAL */}
-      {isCreatingBook && (
-        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-card border border-border rounded-2xl shadow-2xl p-6 space-y-4">
-            <h2 className="text-base font-serif font-bold text-foreground">
-              Create Book in {universe.name}
-            </h2>
-
-            <form onSubmit={handleCreateBook} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-muted-foreground font-medium mb-1">
-                  Book Title <span className="text-primary">*</span>
-                </label>
-                <input
-                  type="text"
-                  autoFocus
-                  value={newBookTitle}
-                  onChange={(e) => setNewBookTitle(e.target.value)}
-                  placeholder="e.g. The Fall of Eryndor, Book I"
-                  className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-muted-foreground font-medium mb-1">
-                  Continuity Classification
-                </label>
-                <select
-                  value={newBookContinuity}
-                  onChange={(e) => setNewBookContinuity(e.target.value as Continuity)}
-                  className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground"
-                >
-                  <option value="canonical">Canonical (Official Universe History)</option>
-                  <option value="alternate">Alternate (What-If Timeline)</option>
-                  <option value="standalone">Standalone (Independent Story)</option>
-                </select>
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  {newBookContinuity === 'canonical' &&
-                    'Canonical books can promote milestones to shared world history.'}
-                  {newBookContinuity === 'alternate' &&
-                    'Alternate books diverge and do not alter official world history.'}
-                  {newBookContinuity === 'standalone' &&
-                    'Standalone books are independent adventures without shared timeline changes.'}
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-muted-foreground font-medium mb-1">
-                  Description / Synopsis (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={newBookDesc}
-                  onChange={(e) => setNewBookDesc(e.target.value)}
-                  placeholder="A brief overview of the plot or conflict."
-                  className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCreatingBook(false)}
-                  className="px-4 py-2 rounded-lg border border-border text-muted-foreground hover:bg-muted/40 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={bookCreating || !newBookTitle.trim()}
-                  className="px-5 py-2 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-gold-hover transition-colors disabled:opacity-40"
-                >
-                  {bookCreating ? 'Creating...' : 'Create Book'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* PORTABLE UNIVERSE MODAL (EXPORT / IMPORT / RECOVERY) */}
       <PortableUniverseModal
         isOpen={isPortableModalOpen}
@@ -1672,6 +1775,7 @@ export const UniverseDashboard: React.FC<UniverseDashboardProps> = ({
         documents={documents}
         onFlushSave={onFlushSave}
       />
+      </div>
     </div>
   );
 };

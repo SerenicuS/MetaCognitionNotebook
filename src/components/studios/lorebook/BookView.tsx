@@ -34,6 +34,7 @@ import {
   FolderInput,
   Clock,
   AlertTriangle,
+  Edit2,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { MarkdownEditor, type EditorEngine } from '@/components/editor/MarkdownEditor';
@@ -111,6 +112,26 @@ export const BookView: React.FC<BookViewProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'chapters' | 'timeline'>('chapters');
   const [isEditingMetadata, setIsEditingMetadata] = useState(false);
+  const [isBookMenuOpen, setIsBookMenuOpen] = useState(false);
+  const bookMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isBookMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (bookMenuRef.current && !bookMenuRef.current.contains(e.target as Node)) {
+        setIsBookMenuOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsBookMenuOpen(false);
+    };
+    window.document.addEventListener('mousedown', handleOutside);
+    window.document.addEventListener('keydown', handleEscape);
+    return () => {
+      window.document.removeEventListener('mousedown', handleOutside);
+      window.document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isBookMenuOpen]);
   const [title, setTitle] = useState(book.name);
   const [description, setDescription] = useState(book.description || '');
   const [continuity, setContinuity] = useState<Continuity>(book.continuity);
@@ -780,7 +801,8 @@ export const BookView: React.FC<BookViewProps> = ({
   }
 
   return (
-    <div className="flex-1 h-full overflow-y-auto p-8 max-w-5xl mx-auto space-y-6">
+    <div className="flex-1 w-full h-full overflow-y-auto">
+      <div className="w-full max-w-6xl mx-auto p-8 space-y-6">
       {/* BREADCRUMB / BACK */}
       <div className="flex items-center justify-between">
         <button
@@ -952,33 +974,64 @@ export const BookView: React.FC<BookViewProps> = ({
             </div>
 
             {onSaveThought && (
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="relative shrink-0" ref={bookMenuRef}>
                 <button
                   type="button"
-                  onClick={() => setIsEditingMetadata(true)}
-                  className="px-3 py-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted/40 text-xs font-medium transition-colors"
+                  onClick={() => setIsBookMenuOpen((prev) => !prev)}
+                  aria-expanded={isBookMenuOpen}
+                  aria-label="Book menu"
+                  className={cn(
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border/80 bg-card/80 text-xs font-medium transition-colors whitespace-nowrap',
+                    isBookMenuOpen
+                      ? 'bg-accent text-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                  )}
                 >
-                  Edit Details
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Book</span>
                 </button>
-                {book.archived ? (
-                  <button
-                    type="button"
-                    onClick={handleRecoverBook}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-medium transition-colors"
-                  >
-                    <FolderInput className="w-3.5 h-3.5" />
-                    Recover Book
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleArchiveBook}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-900/40 text-rose-400 hover:bg-rose-950/30 text-xs font-medium transition-colors"
-                    title="Archive this book"
-                  >
-                    <FolderArchive className="w-3.5 h-3.5" />
-                    Archive Book
-                  </button>
+
+                {isBookMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-48 rounded-xl border border-border bg-card shadow-2xl py-1.5 z-40 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsBookMenuOpen(false);
+                        setIsEditingMetadata(true);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-foreground hover:bg-muted/60 flex items-center gap-2 transition-colors"
+                    >
+                      <Edit2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>Edit Details</span>
+                    </button>
+                    <div className="my-1 border-t border-border/60" />
+                    {book.archived ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsBookMenuOpen(false);
+                          void handleRecoverBook();
+                        }}
+                        className="w-full px-3.5 py-2 text-left text-primary hover:bg-primary/10 flex items-center gap-2 transition-colors"
+                      >
+                        <FolderInput className="w-3.5 h-3.5" />
+                        <span>Recover Book</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsBookMenuOpen(false);
+                          void handleArchiveBook();
+                        }}
+                        className="w-full px-3.5 py-2 text-left text-rose-500 hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
+                        title="Archive this book"
+                      >
+                        <FolderArchive className="w-3.5 h-3.5" />
+                        <span>Archive Book</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -1012,7 +1065,7 @@ export const BookView: React.FC<BookViewProps> = ({
             )}
           >
             <Calendar className="w-3.5 h-3.5" />
-            Story Milestones Timeline ({bookTimeline.length})
+            Story Plot ({bookTimeline.length})
           </button>
         </div>
       </div>
@@ -1027,15 +1080,17 @@ export const BookView: React.FC<BookViewProps> = ({
               Manuscript Chapters
             </h2>
 
-            <button
-              type="button"
-              disabled={!!universe.archived || !!book.archived}
-              onClick={() => setIsAddingChapter(!isAddingChapter)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {isAddingChapter ? 'Cancel' : 'New Chapter'}
-            </button>
+            {chapters.length > 0 && (
+              <button
+                type="button"
+                disabled={!!universe.archived || !!book.archived}
+                onClick={() => setIsAddingChapter(!isAddingChapter)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors disabled:opacity-40"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {isAddingChapter ? 'Cancel' : 'New Chapter'}
+              </button>
+            )}
           </div>
 
           {/* ADD CHAPTER FORM */}
@@ -1070,25 +1125,27 @@ export const BookView: React.FC<BookViewProps> = ({
 
           {/* CHAPTER LIST */}
           {chapters.length === 0 ? (
-            <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
-              <FileText className="w-8 h-8 mx-auto text-muted-foreground/60" />
-              <div className="text-sm font-serif font-semibold text-foreground">
-                No chapters written yet
+            !isAddingChapter && (
+              <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
+                <FileText className="w-8 h-8 mx-auto text-muted-foreground/60" />
+                <div className="text-sm font-serif font-semibold text-foreground">
+                  No chapters written yet
+                </div>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  Begin drafting this book by creating Chapter 1. Chapters contain the narrative prose of
+                  your story.
+                </p>
+                <button
+                  type="button"
+                  disabled={!!universe.archived || !!book.archived}
+                  onClick={() => setIsAddingChapter(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors disabled:opacity-40"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Chapter 1
+                </button>
               </div>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Begin drafting this book by creating Chapter 1. Chapters contain the narrative prose of
-                your story.
-              </p>
-              <button
-                type="button"
-                disabled={!!universe.archived || !!book.archived}
-              onClick={() => setIsAddingChapter(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add Chapter 1
-              </button>
-            </div>
+            )
           ) : (
             <div className="space-y-2.5">
               {chapters.map((chap, idx) => (
@@ -1171,39 +1228,28 @@ export const BookView: React.FC<BookViewProps> = ({
       {/* ======================================================== */}
       {activeTab === 'timeline' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-serif font-bold text-foreground">
-                Story Milestones
+                Story Plot
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Plan plot points, character arcs, and world-state changes for this book.
+                Plan the key plot points and turning moments for this book.
               </p>
             </div>
 
-            {onSaveThought && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMilestonePosition('start');
-                    setIsAddingMilestone(true);
-                  }}
-                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-medium hover:bg-muted/40 transition-colors"
-                >
-                  + Add Beginning
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMilestonePosition('end');
-                    setIsAddingMilestone(true);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-                >
-                  + Add Milestone
-                </button>
-              </div>
+            {onSaveThought && bookTimeline.length > 0 && !isAddingMilestone && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMilestonePosition('end');
+                  setIsAddingMilestone(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Plot Point
+              </button>
             )}
           </div>
 
@@ -1287,29 +1333,30 @@ export const BookView: React.FC<BookViewProps> = ({
 
           {/* TIMELINE LIST */}
           {bookTimeline.length === 0 ? (
-            <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
-              <Calendar className="w-8 h-8 mx-auto text-muted-foreground/60" />
-              <div className="text-sm font-serif font-semibold text-foreground">
-                No story milestones planned
+            !isAddingMilestone && (
+              <div className="p-10 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-3">
+                <Calendar className="w-8 h-8 mx-auto text-muted-foreground/60" />
+                <div className="text-sm font-serif font-semibold text-foreground">
+                  No plot points yet
+                </div>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  Plan the key plot points and turning moments for this book.
+                </p>
+                {onSaveThought && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMilestonePosition('end');
+                      setIsAddingMilestone(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Plot Point
+                  </button>
+                )}
               </div>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                Outline your story beats from Beginning to Ending. Milestones help track narrative pacing
-                and lore world-state evolution.
-              </p>
-              {onSaveThought && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMilestonePosition('start');
-                    setIsAddingMilestone(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Story Beginning
-                </button>
-              )}
-            </div>
+            )
           ) : (
             <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-border/60">
               {bookTimeline.map((node, idx) => {
@@ -1446,6 +1493,7 @@ export const BookView: React.FC<BookViewProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

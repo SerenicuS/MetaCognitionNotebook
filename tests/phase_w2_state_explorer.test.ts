@@ -466,8 +466,8 @@ describe('Web of Thought Phase W2: Universe State Explorer', () => {
         documents: universe1Docs,
       })
     );
-    assert.ok(markupEmptyMilestones.includes('No Historical Milestones in Altair Sector'), 'Must show empty milestone title');
-    assert.ok(markupEmptyMilestones.includes('Create First Historical Event'), 'Must render CTA for first milestone');
+    assert.ok(markupEmptyMilestones.includes('No Universe Milestones Yet'), 'Must show empty milestone title');
+    assert.ok(markupEmptyMilestones.includes('Create milestones in Universe Timeline'), 'Must direct user to Universe Timeline');
 
     // 2. Empty entities in universe
     const { plan } = createTestPlan();
@@ -509,7 +509,7 @@ describe('Web of Thought Phase W2: Universe State Explorer', () => {
       })
     );
     // Universe 2 has no milestones in test plan
-    assert.ok(markup2.includes('No Historical Milestones in Solar Federation'));
+    assert.ok(markup2.includes('No Universe Milestones Yet'));
     assert.ok(!markup2.includes('Elena Vance'));
   });
 

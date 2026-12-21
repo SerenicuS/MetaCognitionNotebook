@@ -38,6 +38,7 @@ interface FactionOrganizationEditorProps {
   universeId?: string;
   universes?: Universe[];
   onNavigateToEntity?: (id: string) => void;
+  hideHolders?: boolean;
 }
 
 export const FactionOrganizationEditor: React.FC<FactionOrganizationEditorProps> = ({
@@ -48,6 +49,7 @@ export const FactionOrganizationEditor: React.FC<FactionOrganizationEditorProps>
   universeId,
   universes = [],
   onNavigateToEntity,
+  hideHolders = false,
 }) => {
   const positions: FactionPosition[] = useMemo(
     () => fields.positions || [],
@@ -580,6 +582,7 @@ export const FactionOrganizationEditor: React.FC<FactionOrganizationEditorProps>
             </div>
 
             {/* Holder Selection in Modal */}
+            {!hideHolders && (
             <div className="sm:col-span-2 space-y-1.5">
               <label className="block text-muted-foreground font-medium">
                 Assigned Position Holders (Characters in this Universe)
@@ -636,6 +639,7 @@ export const FactionOrganizationEditor: React.FC<FactionOrganizationEditorProps>
                 </select>
               </div>
             </div>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-1">
@@ -850,7 +854,7 @@ export const FactionOrganizationEditor: React.FC<FactionOrganizationEditorProps>
                   </div>
 
                   {/* Inline Assign Holder Dropdown */}
-                  {!readOnly && (
+                  {!readOnly && !hideHolders && (
                     <div className="flex items-center gap-1">
                       <select
                         aria-label={`Assign character to position ${pos.title}`}

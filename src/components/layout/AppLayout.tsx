@@ -885,6 +885,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     }}
                     onCreateDocument={onCreateDocument}
                     onSaveDocument={onSaveDocumentById}
+                    onDeleteDocument={onDeleteDocument}
                     onOpenCreateModal={(opts) => onOpenCreateModal('lorebook', opts)}
                     plan={plan}
                   />
@@ -935,6 +936,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               onOpenDocument={onSelectDocument}
               onCreateDocument={onCreateDocument}
               onSaveDocument={onSaveDocumentById}
+              onDeleteDocument={onDeleteDocument}
               onOpenCreateModal={(opts) => onOpenCreateModal('lorebook', opts)}
               plan={plan}
             />

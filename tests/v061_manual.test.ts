@@ -101,9 +101,9 @@ test('current manual distinguishes Universe creation, Book prose and the detaile
  assert.doesNotMatch(tutorial.steps[0], /Universe \/ Setting/);
  assert.match(tutorial.steps[1], /Web of Thought in its toolbar/);
  const web=selectGuide('web').steps.join(' ');
- for(const label of ['Chapters & Prose','Story Milestones Timeline','Web of Thought']) assert.ok(web.includes(label));
+ for(const label of ['Chapters & Prose','Story Plot','Web of Thought']) assert.ok(web.includes(label));
  const book=readFileSync('src/components/studios/lorebook/BookView.tsx','utf8');
- assert.match(book,/Chapters &amp; Prose/);assert.match(book,/Story Milestones Timeline/);
+ assert.match(book,/Chapters &amp; Prose/);assert.match(book,/Story Plot/);
  const entity=readFileSync('src/components/studios/LorebookStudio.tsx','utf8');
  assert.match(entity,/setActiveTab\('web'\)/);
 });

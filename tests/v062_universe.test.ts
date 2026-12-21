@@ -217,11 +217,8 @@ test('UniverseDashboard: renders tabs, quick action bar, category filters, and e
   assert.match(html, /Eryndor/);
   assert.match(html, /The world of Eryndor/);
 
-  // Quick Action Bar
-  assert.match(html, /\+ Add Character/);
-  assert.match(html, /\+ Add Location/);
-  assert.match(html, /\+ Add Faction/);
-  assert.match(html, /\+ Add Book/);
+  // Left-aligned Menu Bar
+  assert.match(html, /aria-label="Universe menu"/);
 
   // Tabs
   assert.match(html, /Overview/);
@@ -291,11 +288,11 @@ test('EntityRelationshipsCard & EntityGuidedFields: renders guided fields and re
       onChange: () => {},
     })
   );
-  assert.match(charHtml, /Character Profile Attributes/);
-  assert.match(charHtml, /Role \/ Archetype/);
-  assert.match(charHtml, /High Knight/);
+  assert.match(charHtml, /Character Baseline Profile/);
   assert.match(charHtml, /Species \/ Race/);
-  assert.match(charHtml, /Royal Guard/);
+  assert.match(charHtml, /Human/);
+  assert.doesNotMatch(charHtml, /Vital Status/);
+  assert.doesNotMatch(charHtml, /Narrative Role/);
 
   // Relationships Card
   let plan = W.emptyPlan();

@@ -6,8 +6,6 @@ import type { DocumentMetadata, LoreCategory } from '@/types';
 import type { Plan, StoryNode, Thought, Universe, Branch } from '@/utils/thought';
 import {
   timeline,
-  newNode,
-  insertNode,
   createBranch,
   renameBranch,
   archiveBranch,
@@ -67,6 +65,7 @@ interface UniverseStateExplorerProps {
     acknowledge: (result: Thought) => void
   ) => Promise<boolean>;
   onOpenDocument: (docId: string) => void;
+  onOpenTimeline?: () => void;
   onCreateMilestone?: () => void;
   onSaveDocument?: SaveNarrativeDocument;
   onOpenBook?: (id: string) => void;
@@ -96,7 +95,7 @@ export const UniverseStateExplorer: React.FC<UniverseStateExplorerProps> = ({
   houses,
   onSaveThought,
   onOpenDocument,
-  onCreateMilestone,
+  onOpenTimeline,
   onSaveDocument,
   onOpenBook,
   onCreateEntity,
@@ -250,25 +249,6 @@ export const UniverseStateExplorer: React.FC<UniverseStateExplorerProps> = ({
   const [isEditBranchOpen, setIsEditBranchOpen] = useState(false);
   const [editBranchNameInput, setEditBranchNameInput] = useState('');
   const [editBranchDescInput, setEditBranchDescInput] = useState('');
-
-  // Milestone Creation Modal State
-  const [isCreatingMilestone, setIsCreatingMilestone] = useState(false);
-  const [newMilestoneTitle, setNewMilestoneTitle] = useState('');
-  const [newMilestoneEra, setNewMilestoneEra] = useState('');
-  const [newMilestoneDesc, setNewMilestoneDesc] = useState('');
-  const [createMilestoneError, setCreateMilestoneError] = useState('');
-  const [isSubmittingMilestone, setIsSubmittingMilestone] = useState(false);
-
-  const openMilestoneCreationModal = () => {
-    setNewMilestoneTitle('');
-    setNewMilestoneEra('');
-    setNewMilestoneDesc('');
-    setCreateMilestoneError('');
-    setIsCreatingMilestone(true);
-    if (onCreateMilestone) {
-      onCreateMilestone();
-    }
-  };
 
   // Cross-Continuity Comparison Selectors State
   const allUniverseMilestones = useMemo(() => {
@@ -571,193 +551,6 @@ export const UniverseStateExplorer: React.FC<UniverseStateExplorerProps> = ({
     }
   };
 
-  // Submit Milestone Creation Handler
-  const handleCreateMilestoneSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!plan || !onSaveThought) {
-      setCreateMilestoneError('Planning desk is not initialized or read-only.');
-      return;
-    }
-    const cleanTitle = newMilestoneTitle.trim();
-    if (!cleanTitle) {
-      setCreateMilestoneError('Milestone title is required.');
-      return;
-    }
-
-    if (isSubmittingMilestone) return;
-    setIsSubmittingMilestone(true);
-    setCreateMilestoneError('');
-
-    try {
-      const node: StoryNode = {
-        ...newNode(
-          plan,
-          universeId,
-          null,
-          activeMilestone ? activeMilestone.id : undefined,
-          activeContinuityId || null
-        ),
-        title: cleanTitle,
-        era: newMilestoneEra.trim(),
-        description: newMilestoneDesc.trim(),
-      };
-
-      const updatedPlan = insertNode(plan, node);
-      const ok = await onSaveThought(
-        () => plan.revision,
-        updatedPlan,
-        () => {}
-      );
-
-      if (ok) {
-        setSelectedMilestoneId(node.id);
-        setNewMilestoneTitle('');
-        setNewMilestoneEra('');
-        setNewMilestoneDesc('');
-        setIsCreatingMilestone(false);
-      } else {
-        setCreateMilestoneError('Failed to save milestone to planning desk. Please try again.');
-      }
-    } catch (err: any) {
-      console.error('Failed to create milestone:', err);
-      setCreateMilestoneError(err?.message || 'An unexpected error occurred while creating the milestone.');
-    } finally {
-      setIsSubmittingMilestone(false);
-    }
-  };
-
-  const renderMilestoneCreationModal = () => (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Create Historical Milestone"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-150"
-    >
-      <div className="w-full max-w-md rounded-2xl border border-primary/40 bg-card shadow-2xl p-6 space-y-4 text-xs text-foreground font-sans text-left">
-        <div className="flex items-center justify-between pb-2 border-b border-border/60">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <h3 className="text-base font-serif font-bold text-foreground">
-              {milestones.length === 0 && !activeBranch
-                ? 'Create First Historical Milestone'
-                : activeBranch
-                ? `Add Milestone to ${activeBranch.name}`
-                : 'Add Historical Milestone'}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (!isSubmittingMilestone) {
-                setIsCreatingMilestone(false);
-                setCreateMilestoneError('');
-              }
-            }}
-            disabled={isSubmittingMilestone}
-            className="text-muted-foreground hover:text-foreground p-1 rounded-md transition-colors disabled:opacity-40"
-            aria-label="Close dialog"
-          >
-            ✕
-          </button>
-        </div>
-
-        {createMilestoneError && (
-          <div className="p-3 rounded-lg bg-destructive/10 text-destructive border border-destructive/20 text-xs font-medium flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            <span>{createMilestoneError}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleCreateMilestoneSubmit} className="space-y-3.5 text-xs">
-          <div>
-            <label className="block text-muted-foreground font-medium mb-1">
-              Milestone Title <span className="text-destructive">*</span>
-            </label>
-            <input
-              type="text"
-              autoFocus
-              required
-              value={newMilestoneTitle}
-              onChange={(e) => setNewMilestoneTitle(e.target.value)}
-              placeholder="e.g. Founding of the High Kingdom, Battle of Red Ridge"
-              disabled={isSubmittingMilestone}
-              className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground font-serif text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
-            />
-          </div>
-
-          <div>
-            <label className="block text-muted-foreground font-medium mb-1">
-              Historical Era / Chronology (Optional)
-            </label>
-            <input
-              type="text"
-              value={newMilestoneEra}
-              onChange={(e) => setNewMilestoneEra(e.target.value)}
-              placeholder="e.g. Year 1, Dawn of the Second Age"
-              disabled={isSubmittingMilestone}
-              className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
-            />
-          </div>
-
-          <div>
-            <label className="block text-muted-foreground font-medium mb-1">
-              Historical Summary / What happens? (Optional)
-            </label>
-            <textarea
-              rows={3}
-              value={newMilestoneDesc}
-              onChange={(e) => setNewMilestoneDesc(e.target.value)}
-              placeholder="Record the world-level historical context, key events, or conditions."
-              disabled={isSubmittingMilestone}
-              className="w-full px-3 py-1.5 rounded-lg bg-background border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary resize-none disabled:opacity-50"
-            />
-          </div>
-
-          <div className="p-2.5 rounded-lg bg-muted/20 border border-border/40 text-[11px] text-muted-foreground flex items-center gap-2">
-            <GitBranch className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span>
-              Target Continuity:{' '}
-              <strong className="text-foreground">
-                {activeBranch ? `Alternate: ${activeBranch.name}` : 'Canonical History'}
-              </strong>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
-            <button
-              type="button"
-              onClick={() => {
-                setIsCreatingMilestone(false);
-                setCreateMilestoneError('');
-              }}
-              disabled={isSubmittingMilestone}
-              className="px-3.5 py-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted/40 transition-colors disabled:opacity-40"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmittingMilestone || !newMilestoneTitle.trim()}
-              className="px-4 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-gold-hover transition-colors disabled:opacity-40 inline-flex items-center gap-1.5 shadow-sm"
-            >
-              {isSubmittingMilestone ? (
-                <>
-                  <span className="w-3 h-3 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" />
-                  <span>Creating...</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create Milestone</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-
   // Helper for origin badge styles
   const renderOriginBadge = (
     origin: StateOrigin,
@@ -940,26 +733,25 @@ export const UniverseStateExplorer: React.FC<UniverseStateExplorerProps> = ({
   if (canonicalMilestones.length === 0 && universeBranches.length === 0) {
     return (
       <div className="p-12 text-center border border-dashed border-border/80 rounded-2xl bg-card/20 space-y-4">
-        <Sparkles className="w-10 h-10 mx-auto text-primary/70 animate-pulse" />
+        <Sparkles className="w-10 h-10 mx-auto text-primary/70" />
         <div className="space-y-1">
           <h3 className="text-base font-serif font-bold text-foreground">
-            No Historical Milestones in {currentUniverse.name}
+            No Universe Milestones Yet
           </h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-            Web of Thought snapshots require Universe milestones to track how characters, nations,
-            locations, and systems change over historical eras.
+            Create milestones in Universe Timeline to track dynamic entity states here.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openMilestoneCreationModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-gold-hover transition-colors shadow-sm"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Create First Historical Event
-        </button>
-
-        {isCreatingMilestone && renderMilestoneCreationModal()}
+        {onOpenTimeline && (
+          <button
+            type="button"
+            onClick={onOpenTimeline}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border bg-card text-foreground text-xs font-medium hover:bg-muted/50 transition-colors"
+          >
+            <Calendar className="w-3.5 h-3.5 text-primary" />
+            Go to Universe Timeline
+          </button>
+        )}
       </div>
     );
   }
@@ -1192,21 +984,11 @@ export const UniverseStateExplorer: React.FC<UniverseStateExplorerProps> = ({
             >
               <ChevronRight className="w-4 h-4" />
             </button>
-
-            <button
-              type="button"
-              onClick={openMilestoneCreationModal}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
-              title="Add a new milestone to the current continuity"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Milestone</span>
-            </button>
           </div>
         </div>
 
         {navigationFeedback && <p role="status" className="text-sm text-amber-500">{navigationFeedback}</p>}
-        {activeMilestone && plan && <div ref={chronicleRef} tabIndex={-1} aria-label={`${activeMilestone.title} Chronicle`} className="rounded-xl focus:outline focus:outline-2 focus:outline-primary"><MilestoneNarrative key={activeMilestone.id} milestone={activeMilestone} plan={plan} documents={documents} houseId={activeHouse?.id || resolveUniverseHouseId(universeId, houses || [])} houses={houses} save={onSaveThought} saveDocument={onSaveDocument} onOpenDocument={onOpenDocument} onOpenBook={onOpenBook}/></div>}
+        {activeMilestone && plan && <div ref={chronicleRef} tabIndex={-1} aria-label={`${activeMilestone.title} Chronicle`} className="rounded-xl focus:outline focus:outline-2 focus:outline-primary"><MilestoneNarrative key={activeMilestone.id} milestone={activeMilestone} plan={plan} documents={documents} houseId={activeHouse?.id || resolveUniverseHouseId(universeId, houses || [])} houses={houses} saveDocument={onSaveDocument} onOpenDocument={onOpenDocument} onOpenBook={onOpenBook}/></div>}
 
         {/* View Mode Switcher: State Matrix vs What Changed vs Compare Continuities */}
         <div className="flex items-center justify-between border-t border-border/40 pt-3 text-xs flex-wrap gap-2">
@@ -2100,11 +1882,6 @@ export const UniverseStateExplorer: React.FC<UniverseStateExplorerProps> = ({
           </div>
         </div>
       )}
-
-      {/* ==================================================================== */}
-      {/* 8. MODAL: CREATE HISTORICAL MILESTONE */}
-      {/* ==================================================================== */}
-      {isCreatingMilestone && renderMilestoneCreationModal()}
     </div>
   );
 };
